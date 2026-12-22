@@ -7,7 +7,7 @@ All automated tests run via Vitest across the three workspaces (`@meterline/shar
 npm run test
 ```
 
-## Test Inventory (26 Tests Total)
+## Test Inventory (28 Tests Total)
 
 ### 1. Deterministic Cost Engine (`shared/src/costEngine.test.ts` — 10 tests)
 Run individually: `npm run test --workspace=shared`
@@ -22,7 +22,7 @@ Run individually: `npm run test --workspace=shared`
 9. **Status flags**: Verifies `high_savings` (`> $1,000/mo`) and `already_efficient` (`< $50/mo`) business rules.
 10. **Zero-input & extreme-volume edge cases**: Verifies output-only workloads and 1B-request enterprise volumes remain finite and accurate.
 
-### 2. Backend API, AI Intake, Security & Privacy (`backend/src/app.test.ts` — 12 tests)
+### 2. Backend API, AI Intake, Security & Privacy (`backend/src/app.test.ts` — 13 tests)
 Run individually: `npm run test --workspace=backend`
 10. **Health & 6-provider catalog**: Verifies `GET /api/health` and `GET /api/models` (6+ providers).
 11. **AI intake valid structured JSON**: Verifies `POST /api/intake` parses valid LLM JSON and preserves `inferredFields`.
@@ -36,10 +36,12 @@ Run individually: `npm run test --workspace=backend`
 19. **Dynamic OG SVG & Twitter/OG share HTML**: Verifies `/api/reports/:id/og.svg` and `/share/:id` include dynamic savings and card tags without PII.
 20. **Concurrent spend-cap race protection**: Fires 3 simultaneous `/api/intake` requests against a `$0.02` cap and verifies only 2 succeed while the 3rd is blocked with `429`.
 21. **Malicious & oversized input rejection**: Verifies `>4000`-char intake descriptions and path/SQLi-style report IDs are rejected with `400`.
+22. **Bounded retry without double-charging**: Verifies a transient `503` followed by `200` retries once and reconciles spend once.
 
-### 3. Frontend UI & Persistence (`frontend/src/App.test.tsx` — 4 tests)
+### 3. Frontend UI & Persistence (`frontend/src/App.test.tsx` — 5 tests)
 Run individually: `npm run test --workspace=frontend`
 20. **Landing page rendering**: Verifies hero headline, Start Audit CTA, and clearly labelled mocked social proof.
 21. **Inline form validation**: Verifies negative `requestsPerMonth` shows validation error before calculation.
 22. **AI intake manual fallback UI**: Verifies `Manual Fallback Active` alert renders when `/api/intake` fails.
-23. **Form state persistence**: Verifies workload edits persist in `localStorage` across remounts.
+25. **Form state persistence**: Verifies workload edits persist in `localStorage` across remounts.
+26. **End-to-end UI journey**: Walks through `AuditPage` → `ResultsPage` → Lead Capture → Shareable URL rendering.

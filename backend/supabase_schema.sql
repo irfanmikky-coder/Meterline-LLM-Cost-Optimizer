@@ -10,5 +10,10 @@ create table if not exists public.reports (
   report jsonb not null
 );
 
--- Enable Row Level Security; backend uses service_role key only
+create index if not exists idx_reports_created_at
+  on public.reports (created_at desc);
+
+-- Enable Row Level Security and revoke direct anon/authenticated access;
+-- backend uses service_role key only.
 alter table public.reports enable row level security;
+revoke all on table public.reports from anon, authenticated;

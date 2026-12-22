@@ -3,7 +3,7 @@ services:
     name: meterline-llm-cost-optimizer-api
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build --workspace=shared && npm run build --workspace=backend
+    buildCommand: npm ci --include=dev && npm run build --workspace=shared && npm run build --workspace=backend
     startCommand: npm run start --workspace=backend
     healthCheckPath: /api/health
     envVars:

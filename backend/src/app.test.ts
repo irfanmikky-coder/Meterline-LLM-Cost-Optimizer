@@ -331,4 +331,61 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
     const badId = await request(app).get('/api/reports/..;drop-table');
     expect(badId.status).toBe(400);
   });
+
+  it('AI intake: retries once on transient 503 and reconciles spend without double-charging', async () => {
+    const tracker = new DailySpendTracker(5.0);
+    let calls = 0;
+    const mockFetch = async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response('Temporary Unavailable', { status: 503 });
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  workloads: [
+                    {
+                      label: 'Retry Bot',
+                      provider: 'openai',
+                      modelId: 'gpt-4o',
+                      requestsPerMonth: 10000,
+                      avgInputTokens: 1000,
+                      avgOutputTokens: 250,
+                      taskType: 'chat',
+                      qualityRequirement: 'good_enough',
+                      repeatedPrefixPct: 0,
+                      batchEligiblePct: 0,
+                      inferredFields: [],
+                    },
+                  ],
+                  missingInfoWarnings: [],
+                }),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 400, completion_tokens: 150 },
+        }),
+        { status: 200 }
+      );
+    };
+
+    const app = createApp({
+      reportStore: new InMemoryReportStore(),
+      spendTracker: tracker,
+      fetchImpl: mockFetch as typeof fetch,
+      llmConfiguredOverride: true,
+    });
+
+    const res = await request(app)
+      .post('/api/intake')
+      .send({ description: '10k chats on GPT-4o' });
+
+    expect(res.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(tracker.getStatus().requestCount).toBe(1);
+    expect(tracker.getStatus().spentUsd).toBeLessThan(0.01);
+  });
 });
