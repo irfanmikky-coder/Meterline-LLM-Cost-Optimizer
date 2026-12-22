@@ -1,0 +1,55 @@
+# Build Log
+
+> Note: Entries reflect actual work completed on each calendar day. Upcoming days in the 6-day window are recorded honestly as pending/0 hours until worked.
+
+## Day 1 — 2026-12-22
+**Hours worked:** 4.5
+**Shipped today:**
+- Initialized TypeScript monorepo (`shared`, `backend`, `frontend`) with Vite, Tailwind CSS, Express, Zod, Vitest, and Git.
+- Verified current official pricing across 6 providers (OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, Together AI) and documented sources in `PRICING_SOURCES.md` and `MODEL_TIERS.md`.
+- Implemented the deterministic cost engine (`shared/src/costEngine.ts`) with sequential anti-double-counting lever order and 9 passing unit tests.
+- Built the Express backend (`backend/src/app.ts`) with `/api/intake` (rate-limited, $5/day spend cap, Zod validation, manual fallback), `/api/calculate`, `/api/reports`, privacy-safe `/api/reports/:id`, `/api/reports/:id/og.svg`, `/share/:id`, and 10 passing Supertest tests.
+- Built the React SaaS UI (`LandingPage`, `AuditPage`, `ResultsPage`, `PublicReportPage`, `ModelsPage`, `FaqPage`, `PrivacyPage`) with `localStorage` persistence and 4 passing React Testing Library tests.
+- Added GitHub Actions CI (`.github/workflows/ci.yml`) and all engineering/entrepreneurial documentation drafts.
+**Learned:**
+- Groq moved Llama 3.1 8B and 3.3 70B to Enterprise ("Contact Sales"), so Together AI was a better open-weight provider choice with transparent public pricing.
+- Node 26 defines a global `localStorage` getter that overrides jsdom unless `--localstorage-file` is set; stubbing `localStorage` in `frontend/src/test/setup.ts` fixed all 4 frontend tests cleanly.
+**Stuck on:**
+- External credentials (Supabase, Resend, LLM API key) and real customer interviews are not yet supplied by the user, so deployment and live interviews remain pending.
+**Tomorrow:**
+- Configure Supabase, Resend, and LLM API keys, deploy frontend + backend to public URLs, run Lighthouse mobile audit, and conduct/record the 3 real customer conversations.
+
+## Day 2 — 2026-12-23
+**Hours worked:** 0
+**Shipped today:** Pending — scheduled for external service configuration (Supabase/Resend/LLM key) and initial deployment.
+**Learned:** N/A
+**Stuck on:** N/A
+**Tomorrow:** Complete public deployment and run live browser end-to-end verification.
+
+## Day 3 — 2026-12-24
+**Hours worked:** 0
+**Shipped today:** Pending — scheduled for real customer conversations (3 interviews) and product refinements from feedback.
+**Learned:** N/A
+**Stuck on:** N/A
+**Tomorrow:** Update `CUSTOMER_CONVERSATIONS.md` and refine UI copy/defaults based on interview findings.
+
+## Day 4 — 2026-12-25
+**Hours worked:** 0
+**Shipped today:** Pending — scheduled for Lighthouse mobile performance/accessibility audit and fixes.
+**Learned:** N/A
+**Stuck on:** N/A
+**Tomorrow:** Capture screenshots and record demo video.
+
+## Day 5 — 2026-12-26
+**Hours worked:** 0
+**Shipped today:** Pending — scheduled for final QA across all 6 user journeys and documentation polish.
+**Learned:** N/A
+**Stuck on:** N/A
+**Tomorrow:** Final submission check.
+
+## Day 6 — 2026-12-27
+**Hours worked:** 0
+**Shipped today:** Pending — scheduled for final verification, CI green check, and Google Form submission.
+**Learned:** N/A
+**Stuck on:** N/A
+**Tomorrow:** Submission complete.
