@@ -34,7 +34,8 @@ flowchart LR
 - **Supabase PostgreSQL + Resend:** Free-tier managed Postgres with Row Level Security and simple transactional email API.
 
 ## LLM Cost & Latency Controls
-- **Hard $5/Day Spend Cap:** `DailySpendTracker` checks estimated call cost before every LLM request and records token-based cost afterward, returning HTTP `429` (`DAILY_SPEND_CAP_REACHED`) when exhausted.
+- **Application-Level $5/Day Spend Cap (Atomic Reservation):** `DailySpendTracker` uses `tryReserve()` synchronously *before* any `fetch()` call to prevent concurrent requests from bypassing the cap (TOCTOU protection), then calls `reconcile()` with actual token usage afterward (refunding on pre-billing errors).
+  - *Important Distinction:* This application-level tracker resets on server restart and is scoped to a single Node instance. For a guaranteed hard billing ceiling across restarts or multiple instances, you must also configure a hard monthly/daily usage limit directly in your LLM provider's billing dashboard (e.g., OpenAI / Anthropic / Google Cloud billing budgets).
 - **Per-IP Rate Limiting & Input Bounds:** `/api/intake` is capped at 15 requests / 15 min per IP and 4,000 characters max; `max_tokens` is capped at 1,200.
 - **Timeout & Retry:** `AbortController` enforces a 12-second timeout; transient `5xx` errors retry once; schema/JSON errors fail fast to manual fallback.
 

@@ -173,8 +173,9 @@ export async function extractWorkloadsFromText(
     };
   }
 
-  // Conservative pre-call check ($0.01 estimated max per intake call on gpt-4o-mini)
-  if (!tracker.canSpend(0.01)) {
+  // Atomically reserve conservative max cost ($0.01) BEFORE async call to prevent concurrent bypass
+  const reservedUsd = 0.01;
+  if (!tracker.tryReserve(reservedUsd)) {
     return {
       ok: false,
       fallbackToManual: true,
@@ -215,6 +216,7 @@ export async function extractWorkloadsFromText(
         if (response.status >= 500 && attempt < maxAttempts) {
           continue;
         }
+        tracker.reconcile(reservedUsd, 0);
         return {
           ok: false,
           fallbackToManual: true,
@@ -229,14 +231,14 @@ export async function extractWorkloadsFromText(
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
 
-      // Record spend based on actual token usage (conservatively priced at $0.15/1M in, $0.60/1M out, min $0.001)
+      // Reconcile reserved budget with actual token-based cost
       const promptTokens = payload.usage?.prompt_tokens ?? 600;
       const completionTokens = payload.usage?.completion_tokens ?? 400;
       const callCost = Math.max(
         0.0005,
         (promptTokens / 1_000_000) * 0.15 + (completionTokens / 1_000_000) * 0.6
       );
-      tracker.recordSpend(callCost);
+      tracker.reconcile(reservedUsd, callCost);
 
       const content = payload.choices?.[0]?.message?.content ?? '';
       return validateRawLlmJson(content);
@@ -244,6 +246,7 @@ export async function extractWorkloadsFromText(
       clearTimeout(timer);
       const isAbort = err instanceof Error && err.name === 'AbortError';
       if (isAbort) {
+        tracker.reconcile(reservedUsd, 0);
         return {
           ok: false,
           fallbackToManual: true,
@@ -256,6 +259,7 @@ export async function extractWorkloadsFromText(
       if (attempt < maxAttempts) {
         continue;
       }
+      tracker.reconcile(reservedUsd, 0);
       return {
         ok: false,
         fallbackToManual: true,
@@ -266,6 +270,8 @@ export async function extractWorkloadsFromText(
       };
     }
   }
+
+  tracker.reconcile(reservedUsd, 0);
 
   return {
     ok: false,

@@ -29,6 +29,29 @@ export class DailySpendTracker {
     return this.spentUsd + estimatedNextCallUsd <= this.capUsd;
   }
 
+  /**
+   * Atomically reserves estimated budget BEFORE an async LLM call to prevent
+   * concurrent requests from bypassing the daily cap (TOCTOU protection).
+   */
+  public tryReserve(estimatedMaxCallUsd = 0.01): boolean {
+    this.rolloverIfNewDay();
+    if (this.spentUsd + estimatedMaxCallUsd > this.capUsd) {
+      return false;
+    }
+    this.spentUsd += estimatedMaxCallUsd;
+    this.requestCount += 1;
+    return true;
+  }
+
+  /**
+   * Reconciles a prior reservation with actual token-based spend (or 0 on failure).
+   */
+  public reconcile(reservedUsd: number, actualUsd: number): void {
+    this.rolloverIfNewDay();
+    const safeActual = Number.isFinite(actualUsd) && actualUsd > 0 ? actualUsd : 0;
+    this.spentUsd = Math.max(0, this.spentUsd - reservedUsd + safeActual);
+  }
+
   public recordSpend(usd: number): void {
     this.rolloverIfNewDay();
     if (Number.isFinite(usd) && usd > 0) {

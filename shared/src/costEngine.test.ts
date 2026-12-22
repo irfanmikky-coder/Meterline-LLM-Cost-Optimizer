@@ -207,4 +207,26 @@ describe('Deterministic Cost Engine', () => {
     ]);
     expect(lowReport.statusFlag).toBe('already_efficient');
   });
+
+  it('handles zero input tokens (output-only) and extremely large enterprise volumes safely', () => {
+    const outputOnly = optimizeWorkload({
+      ...baseWorkload,
+      avgInputTokens: 0,
+      avgOutputTokens: 500,
+      repeatedPrefixPct: 100,
+    });
+    expect(outputOnly.monthlyInputTokens).toBe(0);
+    expect(outputOnly.levers.promptCaching).toBe(0);
+    expect(outputOnly.baselineMonthlyCost).toBeGreaterThan(0);
+
+    const extreme = optimizeWorkload({
+      ...baseWorkload,
+      requestsPerMonth: 1_000_000_000,
+      avgInputTokens: 10_000,
+      avgOutputTokens: 2_000,
+    });
+    expect(Number.isFinite(extreme.baselineMonthlyCost)).toBe(true);
+    expect(Number.isFinite(extreme.optimizedMonthlyCost)).toBe(true);
+    expect(extreme.optimizedMonthlyCost).toBeLessThan(extreme.baselineMonthlyCost);
+  });
 });

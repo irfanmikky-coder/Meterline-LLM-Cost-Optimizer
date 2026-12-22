@@ -261,4 +261,74 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
     expect(shareHtml.text).toContain('name="twitter:card"');
     expect(shareHtml.text).not.toContain('private@company.com');
   });
+
+  it('AI intake: prevents concurrent requests from bypassing the daily spend cap', async () => {
+    // Cap = $0.02, each call reserves $0.01 -> max 2 concurrent calls allowed, 3rd must 429
+    const tracker = new DailySpendTracker(0.02);
+    const mockFetch = async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  workloads: [
+                    {
+                      label: 'Bot',
+                      provider: 'openai',
+                      modelId: 'gpt-4o',
+                      requestsPerMonth: 1000,
+                      avgInputTokens: 500,
+                      avgOutputTokens: 200,
+                      taskType: 'chat',
+                      qualityRequirement: 'good_enough',
+                      repeatedPrefixPct: 0,
+                      batchEligiblePct: 0,
+                      inferredFields: [],
+                    },
+                  ],
+                  missingInfoWarnings: [],
+                }),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 100, completion_tokens: 100 },
+        }),
+        { status: 200 }
+      );
+    };
+
+    const app = createApp({
+      reportStore: new InMemoryReportStore(),
+      spendTracker: tracker,
+      intakeMaxPerWindow: 100,
+      fetchImpl: mockFetch as typeof fetch,
+      llmConfiguredOverride: true,
+    });
+
+    const responses = await Promise.all([
+      request(app).post('/api/intake').send({ description: 'Workload 1' }),
+      request(app).post('/api/intake').send({ description: 'Workload 2' }),
+      request(app).post('/api/intake').send({ description: 'Workload 3' }),
+    ]);
+
+    const okCount = responses.filter((r) => r.status === 200).length;
+    const capCount = responses.filter((r) => r.status === 429).length;
+    expect(okCount).toBe(2);
+    expect(capCount).toBe(1);
+  });
+
+  it('Security: rejects oversized intake text and invalid report IDs', async () => {
+    const app = createApp({ reportStore: new InMemoryReportStore() });
+
+    const oversized = await request(app)
+      .post('/api/intake')
+      .send({ description: 'a'.repeat(4001) });
+    expect(oversized.status).toBe(400);
+    expect(oversized.body.errorCode).toBe('INPUT_TOO_LONG');
+
+    const badId = await request(app).get('/api/reports/..;drop-table');
+    expect(badId.status).toBe(400);
+  });
 });

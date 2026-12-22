@@ -7,9 +7,9 @@ All automated tests run via Vitest across the three workspaces (`@meterline/shar
 npm run test
 ```
 
-## Test Inventory (23 Tests Total)
+## Test Inventory (26 Tests Total)
 
-### 1. Deterministic Cost Engine (`shared/src/costEngine.test.ts` — 9 tests)
+### 1. Deterministic Cost Engine (`shared/src/costEngine.test.ts` — 10 tests)
 Run individually: `npm run test --workspace=shared`
 1. **Baseline input/output token & cost math**: Verifies `monthlyInputTokens`, `monthlyOutputTokens`, and baseline USD calculation.
 2. **Model downgrade**: Verifies selection of cheapest model meeting `cheapest` quality tier.
@@ -20,8 +20,9 @@ Run individually: `npm run test --workspace=shared`
 7. **Double-count prevention**: Proves sequential lever order—caching is computed on the downgraded replacement model, not the original expensive model, and total lever savings never exceed baseline spend.
 8. **Edge cases & errors**: Verifies zero-request handling, `CostEngineError` on unknown model IDs, and provider-model mismatches.
 9. **Status flags**: Verifies `high_savings` (`> $1,000/mo`) and `already_efficient` (`< $50/mo`) business rules.
+10. **Zero-input & extreme-volume edge cases**: Verifies output-only workloads and 1B-request enterprise volumes remain finite and accurate.
 
-### 2. Backend API, AI Intake, Security & Privacy (`backend/src/app.test.ts` — 10 tests)
+### 2. Backend API, AI Intake, Security & Privacy (`backend/src/app.test.ts` — 12 tests)
 Run individually: `npm run test --workspace=backend`
 10. **Health & 6-provider catalog**: Verifies `GET /api/health` and `GET /api/models` (6+ providers).
 11. **AI intake valid structured JSON**: Verifies `POST /api/intake` parses valid LLM JSON and preserves `inferredFields`.
@@ -33,6 +34,8 @@ Run individually: `npm run test --workspace=backend`
 17. **Lead validation**: Verifies `POST /api/reports` rejects invalid emails and empty workloads with `400`.
 18. **Report persistence & public privacy boundary**: Verifies `GET /api/reports/:id` strips `email`, `companyName`, `role`, and `spendBand`.
 19. **Dynamic OG SVG & Twitter/OG share HTML**: Verifies `/api/reports/:id/og.svg` and `/share/:id` include dynamic savings and card tags without PII.
+20. **Concurrent spend-cap race protection**: Fires 3 simultaneous `/api/intake` requests against a `$0.02` cap and verifies only 2 succeed while the 3rd is blocked with `429`.
+21. **Malicious & oversized input rejection**: Verifies `>4000`-char intake descriptions and path/SQLi-style report IDs are rejected with `400`.
 
 ### 3. Frontend UI & Persistence (`frontend/src/App.test.tsx` — 4 tests)
 Run individually: `npm run test --workspace=frontend`
