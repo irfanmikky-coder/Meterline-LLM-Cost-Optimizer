@@ -2,7 +2,8 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { InMemoryReportStore } from './services/reportStore.js';
-import { DailySpendTracker } from './services/spendTracker.js';
+import { InMemoryPriceAlertStore } from './services/priceAlertStore.js';
+import { DailySpendTracker, UnavailableSpendTracker } from './services/spendTracker.js';
 
 const validWorkload = {
   id: 'w-test-1',
@@ -24,6 +25,8 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
     const health = await request(app).get('/api/health');
     expect(health.status).toBe(200);
     expect(health.body.status).toBe('ok');
+    expect(health.body.llmSpend.enforcement).toBe('unavailable');
+    expect(health.body.integrations.llmIntake).toBe(false);
 
     const models = await request(app).get('/api/models');
     expect(models.status).toBe(200);
@@ -180,6 +183,26 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
     expect(res.body.errorCode).toBe('DAILY_SPEND_CAP_REACHED');
   });
 
+  it('clamps a configured in-memory tracker cap to the assignment maximum of $5/day', () => {
+    expect(new DailySpendTracker(50).getStatus().capUsd).toBe(5);
+  });
+
+  it('fails closed without persistent spend tracking and makes no LLM request', async () => {
+    let upstreamCalls = 0;
+    const app = createApp({
+      spendTracker: new UnavailableSpendTracker(),
+      llmConfiguredOverride: true,
+      fetchImpl: (async () => {
+        upstreamCalls += 1;
+        return new Response('{}', { status: 200 });
+      }) as typeof fetch,
+    });
+    const response = await request(app).post('/api/intake').send({ description: 'A small chat workload' });
+    expect(response.status).toBe(503);
+    expect(response.body.fallbackToManual).toBe(true);
+    expect(upstreamCalls).toBe(0);
+  });
+
   it('AI intake: enforces per-IP rate limiting', async () => {
     const app = createApp({
       reportStore: new InMemoryReportStore(),
@@ -212,6 +235,25 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
     expect(emptyWorkloads.status).toBe(400);
   });
 
+  it('persists an explicitly requested follow-up with the private report record', async () => {
+    let storedFollowUp = false;
+    const store = new class extends InMemoryReportStore {
+      override async saveReport(input: Parameters<InMemoryReportStore['saveReport']>[0]) {
+        storedFollowUp = input.requestFollowUp ?? false;
+        return super.saveReport(input);
+      }
+    }();
+    const app = createApp({ reportStore: store });
+    const created = await request(app).post('/api/reports').send({
+      email: 'founder@example.com',
+      workloads: [validWorkload],
+      requestFollowUp: true,
+    });
+
+    expect(created.status).toBe(201);
+    expect(storedFollowUp).toBe(true);
+  });
+
   it('Report persistence & privacy: public report strips email, companyName, role, and spendBand', async () => {
     const app = createApp({ reportStore: new InMemoryReportStore() });
 
@@ -225,6 +267,7 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
 
     expect(createRes.status).toBe(201);
     expect(createRes.body.id).toBeTruthy();
+    expect(createRes.body.publicUrl).toContain(`/share/${createRes.body.id}`);
 
     const publicRes = await request(app).get(`/api/reports/${createRes.body.id}`);
     expect(publicRes.status).toBe(200);
@@ -235,6 +278,31 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
     expect(serialized).not.toContain('10000_to_50000');
     expect(publicRes.body.report.totalMonthlySavings).toBeGreaterThan(0);
     expect(publicRes.body.workloadSummaries).toHaveLength(1);
+  });
+
+  it('records price-alert interest only with explicit consent and deduplicates identical email/stacks', async () => {
+    const store = new InMemoryPriceAlertStore();
+    const app = createApp({ priceAlertStore: store });
+    const input = { email: 'person@example.com', workloads: [validWorkload], consent: true };
+    const first = await request(app).post('/api/price-alerts').send(input);
+    const duplicate = await request(app).post('/api/price-alerts').send(input);
+    const noConsent = await request(app).post('/api/price-alerts').send({ ...input, consent: false });
+
+    expect(first.status).toBe(201);
+    expect(first.body.created).toBe(true);
+    expect(first.body.message).toContain('not active yet');
+    expect(duplicate.status).toBe(201);
+    expect(duplicate.body.created).toBe(false);
+    expect(noConsent.status).toBe(400);
+  });
+
+  it('fails closed for price-alert interest when durable storage is not configured', async () => {
+    const app = createApp({ priceAlertStore: null });
+    const response = await request(app).post('/api/price-alerts').send({
+      email: 'person@example.com', workloads: [validWorkload], consent: true,
+    });
+    expect(response.status).toBe(503);
+    expect(response.body.errorCode).toBe('PRICE_ALERTS_UNAVAILABLE');
   });
 
   it('Shareable OG SVG and /share/:id HTML include dynamic savings and Twitter/OG tags without PII', async () => {
@@ -263,7 +331,7 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
   });
 
   it('AI intake: prevents concurrent requests from bypassing the daily spend cap', async () => {
-    // Cap = $0.02, each call reserves $0.01 -> max 2 concurrent calls allowed, 3rd must 429
+    // The default small model reserves $0.01 for both bounded attempts -> max 2 allowed.
     const tracker = new DailySpendTracker(0.02);
     const mockFetch = async () => {
       await new Promise((r) => setTimeout(r, 20));

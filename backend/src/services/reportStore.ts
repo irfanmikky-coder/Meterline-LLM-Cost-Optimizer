@@ -15,6 +15,7 @@ export interface StoredReportRecord {
   companyName: string | null;
   role: string | null;
   spendBand: SpendBand | null;
+  requestFollowUp: boolean;
   workloads: WorkloadLine[];
   report: OptimizationReport;
 }
@@ -24,6 +25,7 @@ export interface SaveReportInput {
   companyName?: string;
   role?: string;
   spendBand?: SpendBand;
+  requestFollowUp?: boolean;
   workloads: WorkloadLine[];
   report: OptimizationReport;
 }
@@ -68,6 +70,7 @@ export class InMemoryReportStore implements ReportStore {
       companyName: input.companyName?.trim() || null,
       role: input.role?.trim() || null,
       spendBand: input.spendBand ?? null,
+      requestFollowUp: input.requestFollowUp ?? false,
       workloads: input.workloads,
       report: input.report,
     };
@@ -102,6 +105,7 @@ export class SupabaseReportStore implements ReportStore {
       company_name: input.companyName?.trim() || null,
       role: input.role?.trim() || null,
       spend_band: input.spendBand ?? null,
+      request_follow_up: input.requestFollowUp ?? false,
       workloads: input.workloads,
       report: input.report,
     });
@@ -117,6 +121,7 @@ export class SupabaseReportStore implements ReportStore {
       companyName: input.companyName?.trim() || null,
       role: input.role?.trim() || null,
       spendBand: input.spendBand ?? null,
+      requestFollowUp: input.requestFollowUp ?? false,
       workloads: input.workloads,
       report: input.report,
     };

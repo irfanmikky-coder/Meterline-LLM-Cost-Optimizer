@@ -208,9 +208,18 @@ export const CreateLeadReportSchema = z.object({
   role: z.string().trim().max(100).optional().or(z.literal('')),
   spendBand: z.enum(SPEND_BANDS).optional(),
   workloads: z.array(WorkloadLineSchema).min(1).max(25),
+  requestFollowUp: z.boolean().optional(),
 });
 
 export type CreateLeadReportInput = z.infer<typeof CreateLeadReportSchema>;
+
+export const CreatePriceAlertSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email').max(254),
+  workloads: z.array(WorkloadLineSchema).min(1).max(25),
+  consent: z.literal(true),
+});
+
+export type CreatePriceAlertInput = z.infer<typeof CreatePriceAlertSchema>;
 
 export interface PublicReportDTO {
   id: string;

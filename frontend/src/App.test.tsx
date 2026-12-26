@@ -104,7 +104,7 @@ describe('Meterline Frontend UI', () => {
         new Response(
           JSON.stringify({
             id: 'rep-e2e-123',
-            publicUrl: 'https://meterline.example/report/rep-e2e-123',
+            publicUrl: 'https://meterline.example/share/rep-e2e-123',
             emailSent: false,
             emailStatusMessage: 'Report saved. Copy your shareable link below.',
             report: sampleReport,
@@ -130,7 +130,7 @@ describe('Meterline Frontend UI', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByDisplayValue('https://meterline.example/report/rep-e2e-123')
+        screen.getByDisplayValue('https://meterline.example/share/rep-e2e-123')
       ).toBeInTheDocument();
     });
   });

@@ -16,6 +16,7 @@ export const config = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
   publicAppUrl: process.env.PUBLIC_APP_URL ?? 'http://localhost:5173',
+  publicApiUrl: process.env.PUBLIC_API_URL ?? `http://localhost:${parseNumber(process.env.PORT, 4000)}`,
   llm: {
     provider: process.env.LLM_PROVIDER ?? 'openai',
     apiKey: process.env.LLM_API_KEY ?? '',

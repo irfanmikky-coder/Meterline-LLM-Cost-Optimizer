@@ -23,4 +23,4 @@ They just opened their monthly OpenAI or Anthropic invoice and saw it jump from 
 - **120+ unique visitors** to `/audit`
 - **45+ completed calculations** (37%+ audit completion rate)
 - **10+ saved/emailed reports** (22%+ lead capture rate)
-- **3+ high-savings leads (>\$1,000/mo)** clicking "Book a Meterline Call"
+- **3+ high-savings leads (>\$1,000/mo)** asking Meterline to follow up

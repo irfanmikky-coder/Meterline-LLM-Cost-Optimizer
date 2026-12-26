@@ -1,5 +1,6 @@
 import {
   CreateLeadReportInput,
+  CreatePriceAlertInput,
   IntakeExtractionOutput,
   ModelPricing,
   OptimizationReport,
@@ -80,6 +81,19 @@ export async function saveLeadReport(
     throw new Error(body.error ?? 'Failed to save report');
   }
   return res.json();
+}
+
+export async function registerPriceAlert(
+  payload: CreatePriceAlertInput
+): Promise<{ created: boolean; message: string }> {
+  const res = await fetch(apiUrl('/api/price-alerts'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const body = (await res.json().catch(() => ({}))) as { created?: boolean; message?: string };
+  if (!res.ok) throw new Error(body.message ?? 'Price-alert signup is unavailable.');
+  return { created: Boolean(body.created), message: body.message ?? 'Interest recorded.' };
 }
 
 export async function fetchPublicReport(id: string): Promise<PublicReportDTO> {

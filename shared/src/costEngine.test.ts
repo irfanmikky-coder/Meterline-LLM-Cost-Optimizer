@@ -129,6 +129,21 @@ describe('Deterministic Cost Engine', () => {
     expect(result.levers.committedCapacity).toBeGreaterThan(0);
   });
 
+  it('does not route chat requests to a small model that fails the good-enough quality bar', () => {
+    const result = optimizeWorkload({
+      ...baseWorkload,
+      provider: 'openai',
+      modelId: 'gpt-4o',
+      taskType: 'chat',
+      qualityRequirement: 'good_enough',
+      repeatedPrefixPct: 0,
+      batchEligiblePct: 0,
+    });
+
+    expect(result.levers.routing).toBe(0);
+    expect(result.notes.join(' ')).toContain('No small model meets the good enough quality requirement');
+  });
+
   it('prevents double-counting: caching is calculated on downgraded model, and total savings never exceed baseline', () => {
     const result = optimizeWorkload({
       ...baseWorkload,

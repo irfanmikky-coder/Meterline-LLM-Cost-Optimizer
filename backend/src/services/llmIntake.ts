@@ -7,7 +7,7 @@ import {
   getModelById,
 } from '@meterline/shared';
 import { config, isLlmConfigured } from '../config.js';
-import { DailySpendTracker, dailySpendTracker } from './spendTracker.js';
+import { SpendTracker, dailySpendTracker } from './spendTracker.js';
 
 export const MAX_INTAKE_TEXT_LENGTH = 4000;
 
@@ -142,7 +142,7 @@ export function validateRawLlmJson(rawContent: string): IntakeResult {
 export async function extractWorkloadsFromText(
   description: string,
   options: {
-    tracker?: DailySpendTracker;
+    tracker?: SpendTracker;
     fetchImpl?: typeof fetch;
     llmConfiguredOverride?: boolean;
   } = {}
@@ -173,9 +173,36 @@ export async function extractWorkloadsFromText(
     };
   }
 
-  // Atomically reserve conservative max cost ($0.01) BEFORE async call to prevent concurrent bypass
-  const reservedUsd = 0.01;
-  if (!tracker.tryReserve(reservedUsd)) {
+  const intakeModel = getModelById(config.llm.model);
+  if (!intakeModel) {
+    return {
+      ok: false,
+      fallbackToManual: true,
+      errorCode: 'LLM_NOT_CONFIGURED',
+      message: 'AI intake is disabled because the configured model is not in Meterline’s priced model catalog. Use the manual form.',
+      statusCode: 503,
+    };
+  }
+
+  // Bound each attempt using prompt UTF-8 bytes as a conservative input-token
+  // ceiling, max_tokens as the output ceiling, a 25% margin, and both attempts.
+  const maxAttempts = 2;
+  const inputTokenCeiling = Buffer.byteLength(INTAKE_SYSTEM_PROMPT, 'utf8') + Buffer.byteLength(trimmed, 'utf8');
+  const perAttemptCeiling = ((inputTokenCeiling * intakeModel.inputPer1M) + (1200 * intakeModel.outputPer1M)) / 1_000_000;
+  const reservedUsd = Math.ceil(perAttemptCeiling * maxAttempts * 1.25 * 100) / 100;
+  let reservation;
+  try {
+    reservation = await tracker.reserve(reservedUsd);
+  } catch {
+    return {
+      ok: false,
+      fallbackToManual: true,
+      errorCode: 'DAILY_SPEND_CAP_REACHED',
+      message: 'AI intake is temporarily disabled because the daily spend limit cannot be safely verified. Use the manual workload form.',
+      statusCode: 503,
+    };
+  }
+  if (!reservation) {
     return {
       ok: false,
       fallbackToManual: true,
@@ -185,7 +212,16 @@ export async function extractWorkloadsFromText(
     };
   }
 
-  const maxAttempts = 2;
+  const reconcileSafely = async (actualUsd: number): Promise<boolean> => {
+    try {
+      await tracker.reconcile(reservation, actualUsd);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  let uncertainAttemptSpend = 0;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), config.llm.timeoutMs);
@@ -214,9 +250,12 @@ export async function extractWorkloadsFromText(
 
       if (!response.ok) {
         if (response.status >= 500 && attempt < maxAttempts) {
+          uncertainAttemptSpend += perAttemptCeiling;
           continue;
         }
-        tracker.reconcile(reservedUsd, 0);
+        if (!(await reconcileSafely(uncertainAttemptSpend + perAttemptCeiling))) {
+          return { ok: false, fallbackToManual: true, errorCode: 'UPSTREAM_ERROR', message: 'AI intake stopped because spend accounting could not be confirmed. Please use the manual form.', statusCode: 503 };
+        }
         return {
           ok: false,
           fallbackToManual: true,
@@ -235,10 +274,12 @@ export async function extractWorkloadsFromText(
       const promptTokens = payload.usage?.prompt_tokens ?? 600;
       const completionTokens = payload.usage?.completion_tokens ?? 400;
       const callCost = Math.max(
-        0.0005,
-        (promptTokens / 1_000_000) * 0.15 + (completionTokens / 1_000_000) * 0.6
+        0,
+        (promptTokens / 1_000_000) * intakeModel.inputPer1M + (completionTokens / 1_000_000) * intakeModel.outputPer1M
       );
-      tracker.reconcile(reservedUsd, callCost);
+      if (!(await reconcileSafely(uncertainAttemptSpend + callCost))) {
+        return { ok: false, fallbackToManual: true, errorCode: 'UPSTREAM_ERROR', message: 'AI intake stopped because spend accounting could not be confirmed. Please use the manual form.', statusCode: 503 };
+      }
 
       const content = payload.choices?.[0]?.message?.content ?? '';
       return validateRawLlmJson(content);
@@ -246,7 +287,9 @@ export async function extractWorkloadsFromText(
       clearTimeout(timer);
       const isAbort = err instanceof Error && err.name === 'AbortError';
       if (isAbort) {
-        tracker.reconcile(reservedUsd, 0);
+        if (!(await reconcileSafely(uncertainAttemptSpend + perAttemptCeiling))) {
+          return { ok: false, fallbackToManual: true, errorCode: 'UPSTREAM_ERROR', message: 'AI intake stopped because spend accounting could not be confirmed. Please use the manual form.', statusCode: 503 };
+        }
         return {
           ok: false,
           fallbackToManual: true,
@@ -257,9 +300,12 @@ export async function extractWorkloadsFromText(
         };
       }
       if (attempt < maxAttempts) {
+        uncertainAttemptSpend += perAttemptCeiling;
         continue;
       }
-      tracker.reconcile(reservedUsd, 0);
+      if (!(await reconcileSafely(uncertainAttemptSpend + perAttemptCeiling))) {
+        return { ok: false, fallbackToManual: true, errorCode: 'UPSTREAM_ERROR', message: 'AI intake stopped because spend accounting could not be confirmed. Please use the manual form.', statusCode: 503 };
+      }
       return {
         ok: false,
         fallbackToManual: true,
@@ -271,7 +317,9 @@ export async function extractWorkloadsFromText(
     }
   }
 
-  tracker.reconcile(reservedUsd, 0);
+  if (!(await reconcileSafely(reservedUsd))) {
+    return { ok: false, fallbackToManual: true, errorCode: 'UPSTREAM_ERROR', message: 'AI intake stopped because spend accounting could not be confirmed. Please use the manual form.', statusCode: 503 };
+  }
 
   return {
     ok: false,

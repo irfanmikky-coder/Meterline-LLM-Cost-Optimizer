@@ -25,7 +25,7 @@ export function PrivacyPage() {
             <h2>Public Report Privacy Boundary</h2>
           </div>
           <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-            When you save a report to receive an email copy and a shareable link, your email address, company name, role, and spend band are stored privately on the backend. Public report endpoints (<code className="font-mono text-xs bg-slate-800 px-1.5 py-0.5 rounded">/api/reports/:id</code> and <code className="font-mono text-xs bg-slate-800 px-1.5 py-0.5 rounded">/report/:id</code>) strip all personal and company identifiers and expose only model names, token volumes, and savings figures.
+            When you save a report, your email address, workload, company name, role, and spend band are stored privately on the backend. Email is sent only when an email provider is configured. Public report endpoints (<code className="font-mono text-xs bg-slate-800 px-1.5 py-0.5 rounded">/api/reports/:id</code> and <code className="font-mono text-xs bg-slate-800 px-1.5 py-0.5 rounded">/report/:id</code>) omit lead details and expose model names, workload summaries, and savings figures. If you explicitly opt in on an already-efficient result, your email and workload are saved as interest in possible future price updates; automated monitoring and alerts are not active.
           </p>
         </div>
 
@@ -35,7 +35,7 @@ export function PrivacyPage() {
             <h2>AI Intake Safety</h2>
           </div>
           <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-            Plain-English descriptions sent to the AI intake endpoint are capped at 4,000 characters, rate-limited per IP, and processed server-side without exposing API keys to the browser. Never paste production API keys, customer PII, or confidential prompt payloads into the description box.
+            Plain-English descriptions sent to the AI intake endpoint are capped at 4,000 characters, rate-limited per IP, and processed server-side without exposing API keys to the browser. The persistent daily spend guard requires a configured database and catalog-priced model; intake fails closed if spend cannot be checked. Never paste production API keys, customer PII, or confidential prompt payloads into the description box.
           </p>
         </div>
       </div>

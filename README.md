@@ -6,6 +6,8 @@ Meterline LLM Cost Optimizer is a free, zero-login web application built for sta
 - **Demo Video:** *Pending screen recording after deployment*
 - **Screenshots:** *Pending capture from deployed URL (3+ mobile/desktop screenshots to be added in `docs/screenshots/`)*
 
+Deployment remains a user-approved external task. See the [manual $0 deployment guide](docs/FREE_DEPLOYMENT.md), [demo and screenshot plan](docs/DEMO_AND_LIGHTHOUSE.md), and [final submission checklist](docs/FINAL_SUBMISSION_CHECKLIST.md). These are preparation documents, not claims of a deployment, demo, screenshots, or audit.
+
 ## Quick Start
 
 ### 1. Prerequisites
@@ -25,11 +27,13 @@ npm run dev
 
 ### 3. Required Environment Variables
 See `.env.example` for all variables:
-- `PORT` (default `4000`), `FRONTEND_URL`, `PUBLIC_APP_URL`
+- `PORT` (default `4000`), `FRONTEND_URL`, `PUBLIC_APP_URL`, `PUBLIC_API_URL` (the backend origin used in share links)
 - `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_DAILY_SPEND_CAP_USD=5.00`, `LLM_TIMEOUT_MS=12000` *(optional: if omitted, AI intake falls back cleanly to manual entry)*
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` *(optional in local dev: falls back to in-memory store with warning; run `backend/supabase_schema.sql` in Supabase before production)*
 - `RESEND_API_KEY`, `EMAIL_FROM` *(optional: if omitted, reports save in DB and email status honestly reports not sent)*
 - `VITE_API_BASE_URL`, `VITE_PUBLIC_APP_URL`
+
+The app has no required paid service. AI intake, durable report storage, and transactional email remain disabled or use the documented local fallback until you provide credentials. Persistent AI spend-cap enforcement requires the SQL ledger and RPC functions in `backend/supabase_schema.sql`; without Supabase, the AI endpoint fails closed. Keep any configured LLM key within its provider's billing controls as well.
 
 ### 4. Deployment
 - **Frontend (Vercel / Netlify):** Root directory `frontend`, build command `npm run build --workspace=shared && npm run build --workspace=frontend`, output `frontend/dist`. Set `VITE_API_BASE_URL` to your deployed backend URL.

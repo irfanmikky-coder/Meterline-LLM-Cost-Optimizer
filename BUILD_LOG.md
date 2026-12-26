@@ -47,6 +47,13 @@
 **Stuck on:** N/A
 **Tomorrow:** Final submission check.
 
+## Continuation Note — 2026-12-26 (Recorded Separately)
+**Hours worked:** Not tracked by the assistant; no applicant hours are claimed.
+**Shipped today:** Continued the saved project without resetting it; corrected async spend reservation/reconciliation; added the persistent Supabase daily ledger functions; wired opt-in follow-up and price-alert interest; corrected test startup and share-route expectations; updated privacy, free-deployment, demo, interview-preparation and submission-checklist documentation.
+**Learned:** A single fixed reservation is not sufficient across differently priced configured catalog models, so the app now reserves against catalog rates and bounded request size before up to two attempts.
+**Stuck on:** No external credentials or approval to deploy, publish, contact interviewees, or submit. Live Supabase/LLM/email integration, deployed Lighthouse and customer evidence remain unverified.
+**Tomorrow:** No continuation date is claimed; the user must complete only the external and personal checklist items when ready.
+
 ## Day 6 — 2026-12-27
 **Hours worked:** 0
 **Shipped today:** Pending — scheduled for final verification, CI green check, and Google Form submission.

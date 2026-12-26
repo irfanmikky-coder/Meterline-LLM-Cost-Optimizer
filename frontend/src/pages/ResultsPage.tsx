@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { SPEND_BANDS, SpendBand } from '@meterline/shared';
 import { useAudit } from '../context/AuditContext';
-import { saveLeadReport } from '../api/client';
+import { registerPriceAlert, saveLeadReport } from '../api/client';
 
 const SPEND_BAND_LABELS: Record<SpendBand, string> = {
   under_500: 'Under $500 / mo',
@@ -48,6 +48,11 @@ export function ResultsPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [requestFollowUp, setRequestFollowUp] = useState(false);
+  const [alertConsent, setAlertConsent] = useState(false);
+  const [alertSaving, setAlertSaving] = useState(false);
+  const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const [alertError, setAlertError] = useState<string | null>(null);
 
   if (!report) {
     return (
@@ -85,12 +90,28 @@ export function ResultsPage() {
         role,
         spendBand,
         workloads,
+        requestFollowUp,
       });
       setSavedReport(res);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Failed to save report.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePriceAlert = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAlertError(null);
+    setAlertMessage(null);
+    setAlertSaving(true);
+    try {
+      const result = await registerPriceAlert({ email, workloads, consent: true });
+      setAlertMessage(result.message);
+    } catch (err) {
+      setAlertError(err instanceof Error ? err.message : 'Price-alert signup failed.');
+    } finally {
+      setAlertSaving(false);
     }
   };
 
@@ -156,10 +177,10 @@ export function ResultsPage() {
               High-Impact Savings Opportunity ({fmtUsd(report.totalMonthlySavings)}/mo)
             </div>
             <h2 className="text-xl font-bold text-white">
-              Capture an extra 20% off with Meterline Committed Capacity &amp; Routing
+              Ask Meterline to follow up about this savings opportunity
             </h2>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Your workload volume qualifies for Meterline’s committed-use API capacity and automatic small-model routing gateway—delivering {fmtUsd(report.leverTotals.committedCapacity)}/mo in committed-capacity savings on top of model and caching optimizations.
+              Save the report and optionally ask Meterline to contact you. This form records a follow-up request; it does not book or confirm a meeting. Estimated committed-capacity savings are {fmtUsd(report.leverTotals.committedCapacity)}/mo.
             </p>
           </div>
           <a
@@ -167,7 +188,7 @@ export function ResultsPage() {
             className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-500 shrink-0"
           >
             <PhoneCall className="h-4 w-4" aria-hidden="true" />
-            Book a Meterline Call
+            Request a follow-up
           </a>
         </div>
       )}
@@ -306,15 +327,38 @@ export function ResultsPage() {
           <Mail className="h-5 w-5 text-brand-400" aria-hidden="true" />
           <h2 className="text-xl font-bold text-white">
             {report.statusFlag === 'already_efficient'
-              ? 'Save Report & Get Price-Drop Alerts'
+              ? 'Register interest in price-drop alerts'
               : 'Save & Share Your Optimization Report'}
           </h2>
         </div>
         <p className="mt-1.5 text-sm text-slate-400">
-          Receive a permanent link via email and generate a public shareable URL. Your email and company name are never shown on the public link.
+          {report.statusFlag === 'already_efficient'
+            ? 'Join the private interest list for future price alerts. Automated monitoring and notifications are not active yet.'
+            : 'Receive a permanent link by email and generate a public share URL. Your email and company name are never shown on the public link.'}
         </p>
 
-        {!savedReport ? (
+        {report.statusFlag === 'already_efficient' ? (
+          alertMessage ? (
+            <p className="mt-5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200" role="status">{alertMessage}</p>
+          ) : (
+            <form onSubmit={handlePriceAlert} className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="alert-email" className="block text-xs font-medium text-slate-300 mb-1.5">Email for future updates *</label>
+                <input id="alert-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-brand-500 focus:outline-none" />
+              </div>
+              <label className="sm:col-span-2 flex items-start gap-2 text-xs text-slate-300">
+                <input type="checkbox" required checked={alertConsent} onChange={(e) => setAlertConsent(e.target.checked)} className="mt-0.5" />
+                <span>I agree to store this email and workload profile as interest in future price-drop updates. I understand automated monitoring and alerts are not active yet.</span>
+              </label>
+              {alertError && <p className="sm:col-span-2 text-sm text-rose-400" role="alert">{alertError}</p>}
+              <div className="sm:col-span-2 flex justify-end">
+                <button type="submit" disabled={alertSaving || !alertConsent} className="rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500 disabled:opacity-60 transition-colors">
+                  {alertSaving ? 'Recording interest...' : 'Join the price-alert interest list'}
+                </button>
+              </div>
+            </form>
+          )
+        ) : !savedReport ? (
           <form onSubmit={handleSaveReport} className="mt-6 grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="lead-email" className="block text-xs font-medium text-slate-300 mb-1.5">
@@ -359,6 +403,13 @@ export function ResultsPage() {
               />
             </div>
 
+            {report.statusFlag === 'high_savings' && (
+              <label className="sm:col-span-2 flex items-start gap-2 text-xs text-slate-300">
+                <input type="checkbox" checked={requestFollowUp} onChange={(e) => setRequestFollowUp(e.target.checked)} className="mt-0.5" />
+                <span>Share my contact details with Meterline and ask them to follow up about this opportunity. This request does not book a meeting.</span>
+              </label>
+            )}
+
             <div>
               <label htmlFor="lead-spend" className="block text-xs font-medium text-slate-300 mb-1.5">
                 Monthly LLM Spend Band (optional)
@@ -398,6 +449,9 @@ export function ResultsPage() {
             <p className="text-sm font-semibold text-emerald-300">
               {savedReport.emailStatusMessage}
             </p>
+            {report.statusFlag === 'high_savings' && requestFollowUp && (
+              <p className="text-xs text-emerald-200" role="status">Your request for Meterline follow-up is saved with this report. This is not a booked meeting.</p>
+            )}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <input
                 type="text"

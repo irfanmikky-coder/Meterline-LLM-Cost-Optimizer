@@ -214,7 +214,9 @@ export function optimizeWorkload(workload: WorkloadLine): WorkloadOptimizationRe
     workload.qualityRequirement !== 'frontier' &&
     targetModel.taskTiers[workload.taskType] !== 'small'
   ) {
-    const smallModels = MODEL_CATALOG.filter((m) => m.tier === 'small')
+    const smallModels = MODEL_CATALOG.filter(
+      (m) => m.tier === 'small' && tierSatisfiesRequirement(m.taskTiers[workload.taskType], workload.qualityRequirement)
+    )
       .map((m) => ({
         model: m,
         cost: calculateBaseMonthlyCost(m, monthlyInputTokens, monthlyOutputTokens),
@@ -226,6 +228,8 @@ export function optimizeWorkload(workload: WorkloadLine): WorkloadOptimizationRe
       const currentSliceCost = postBatchCost * ROUTING_EASY_REQUEST_SHARE;
       const smallSliceCost = bestSmall.cost * ROUTING_EASY_REQUEST_SHARE;
       routingSavings = Math.max(0, currentSliceCost - smallSliceCost);
+    } else {
+      notes.push(`No small model meets the ${workload.qualityRequirement.replace('_', ' ')} quality requirement for ${workload.taskType.replace('_', ' ')}; routing was skipped.`);
     }
   }
   const postRoutingCost = Math.max(0, postBatchCost - routingSavings);
@@ -322,7 +326,7 @@ export function generateOptimizationReport(workloads: WorkloadLine[]): Optimizat
     methodologyNotes: [
       'Levers are applied sequentially on remaining spend to prevent double-counting: (1) Model Downgrade -> (2) Prompt Caching -> (3) Batch Pricing -> (4) Easy-Request Routing -> (5) Committed Capacity.',
       'Prompt caching accounts for provider minimum prefix thresholds and cache TTL write overhead.',
-      'Routing assumes 35% of non-frontier requests can be handled by the cheapest small-tier model.',
+      'Routing assumes 35% of requests are easy and uses a small model only when its task-specific tier meets the selected quality requirement; otherwise routing is skipped.',
       'Committed capacity assumes a flat 20% discount off remaining post-optimization spend via Meterline.',
     ],
   };

@@ -5,31 +5,35 @@ import rateLimit from 'express-rate-limit';
 import {
   CostEngineError,
   CreateLeadReportSchema,
+  CreatePriceAlertSchema,
   MODEL_CATALOG,
   PRICING_VERSION,
   WorkloadAuditRequestSchema,
   generateOptimizationReport,
 } from '@meterline/shared';
 import { config, isLlmConfigured, isResendConfigured, isSupabaseConfigured } from './config.js';
-import { DailySpendTracker, dailySpendTracker } from './services/spendTracker.js';
+import { SpendTracker, dailySpendTracker } from './services/spendTracker.js';
 import { extractWorkloadsFromText, MAX_INTAKE_TEXT_LENGTH } from './services/llmIntake.js';
 import { ReportStore, createDefaultReportStore } from './services/reportStore.js';
 import { sendReportEmail } from './services/emailService.js';
 import { generateOgSvg } from './services/ogImage.js';
+import { PriceAlertStore, createDefaultPriceAlertStore } from './services/priceAlertStore.js';
 
 export interface AppDependencies {
   reportStore?: ReportStore;
-  spendTracker?: DailySpendTracker;
+  spendTracker?: SpendTracker;
   intakeMaxPerWindow?: number;
   leadMaxPerWindow?: number;
   fetchImpl?: typeof fetch;
   llmConfiguredOverride?: boolean;
+  priceAlertStore?: PriceAlertStore | null;
 }
 
 export function createApp(deps: AppDependencies = {}) {
   const app = express();
   const reportStore = deps.reportStore ?? createDefaultReportStore();
   const spendTracker = deps.spendTracker ?? dailySpendTracker;
+  const priceAlertStore = deps.priceAlertStore === undefined ? createDefaultPriceAlertStore() : deps.priceAlertStore;
 
   app.set('trust proxy', 1);
 
@@ -95,18 +99,22 @@ export function createApp(deps: AppDependencies = {}) {
   });
 
   // Health endpoint
-  app.get('/api/health', (_req, res) => {
-    res.json({
-      status: 'ok',
-      service: 'meterline-llm-cost-optimizer',
-      pricingVersion: PRICING_VERSION,
-      integrations: {
-        llmIntake: isLlmConfigured(),
-        database: isSupabaseConfigured() ? 'supabase' : 'in-memory-fallback',
-        email: isResendConfigured() ? 'resend' : 'disabled',
-      },
-      llmSpend: spendTracker.getStatus(),
-    });
+  app.get('/api/health', async (_req, res, next) => {
+    try {
+      res.json({
+        status: 'ok',
+        service: 'meterline-llm-cost-optimizer',
+        pricingVersion: PRICING_VERSION,
+        integrations: {
+          llmIntake: isLlmConfigured() && isSupabaseConfigured(),
+          database: isSupabaseConfigured() ? 'supabase' : 'in-memory-fallback',
+          email: isResendConfigured() ? 'resend' : 'disabled',
+        },
+        llmSpend: await spendTracker.getStatus(),
+      });
+    } catch (err) {
+      return next(err);
+    }
   });
 
   // Model catalog & pricing metadata
@@ -176,18 +184,19 @@ export function createApp(deps: AppDependencies = {}) {
         });
       }
 
-      const { email, companyName, role, spendBand, workloads } = parsed.data;
+      const { email, companyName, role, spendBand, workloads, requestFollowUp } = parsed.data;
       const report = generateOptimizationReport(workloads);
       const saved = await reportStore.saveReport({
         email,
         companyName,
         role,
         spendBand,
+        requestFollowUp,
         workloads,
         report,
       });
 
-      const publicUrl = `${config.publicAppUrl.replace(/\/$/, '')}/report/${saved.id}`;
+      const publicUrl = `${config.publicApiUrl.replace(/\/$/, '')}/share/${saved.id}`;
       const emailResult = await sendReportEmail({
         to: email,
         reportId: saved.id,
@@ -206,6 +215,31 @@ export function createApp(deps: AppDependencies = {}) {
       if (err instanceof CostEngineError) {
         return res.status(400).json({ error: err.message });
       }
+      return next(err);
+    }
+  });
+
+  // Explicit interest capture; fail closed until durable storage is configured.
+  app.post('/api/price-alerts', leadLimiter, async (req, res, next) => {
+    try {
+      if (!priceAlertStore) {
+        return res.status(503).json({
+          errorCode: 'PRICE_ALERTS_UNAVAILABLE',
+          message: 'Price-alert signups are unavailable until durable database storage is configured.',
+        });
+      }
+      const parsed = CreatePriceAlertSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid price-alert signup', details: parsed.error.flatten() });
+      }
+      const result = await priceAlertStore.save(parsed.data);
+      return res.status(201).json({
+        created: result.created,
+        message: result.created
+          ? 'Your interest is recorded. Automated price monitoring and email alerts are not active yet.'
+          : 'This email and workload stack are already on the interest list. Automated price monitoring and email alerts are not active yet.',
+      });
+    } catch (err) {
       return next(err);
     }
   });
