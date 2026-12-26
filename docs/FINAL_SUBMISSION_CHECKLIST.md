@@ -1,31 +1,25 @@
 # Final Submission Checklist
 
-This checklist separates locally verified work from evidence and external tasks that remain. Do not mark an item complete until it has actually happened.
+## Locally verified
 
-## Local Work (this continuation)
+- [x] Existing repository reviewed at `d116b66`; history preserved.
+- [x] Local build, lint, typecheck and 34 unit/UI tests pass from the existing project.
+- [x] Daily spend ledger and atomic reservation SQL reviewed; application reservations enforce the $5 maximum and fail closed when durable accounting is unavailable.
+- [x] Share-route, public DTO privacy, alert-interest consent and routing regression coverage are present.
+- [x] Demo/Lighthouse instructions, screenshot checklist, free deployment blocker, interview guide/templates and retrospective personal-answer markers are present.
+- [x] Current provider pricing was checked against official pages and citations updated in `PRICING_SOURCES.md`.
 
-- [x] Existing repository and saved working tree reviewed; existing history preserved.
-- [x] Persistent spend reservation SQL and service integration added; no live Supabase credentials were available.
-- [x] Quality-safe model routing regression test and cost-engine tests present.
-- [x] Share URL uses `/share/:id`; public DTO excludes lead fields.
-- [x] Price-alert interest requires explicit consent; no monitoring/email automation is claimed.
-- [x] Follow-up request is opt-in and saved privately.
-- [x] `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (34 tests), and `git diff --check` passed locally.
-- [x] Local commit created and verified (`fix: harden spend cap and finish local submission prep`). It remains local and has not been pushed.
+## Blocked or requiring applicant evidence
 
-## You Must Complete Before Submission
+- [ ] Catalog migration is not complete: `shared/src/pricing.ts` still has legacy/deprecated model IDs and rates. Do not submit estimates as current until those entries are migrated and tests rerun.
+- [ ] No local PostgreSQL, psql, Docker, Supabase credentials or free project was available; SQL was reviewed but not executed. Run `backend/supabase_schema.sql` and verify durable reservation/reconciliation before claiming database enforcement.
+- [ ] No deployment: GitHub publication is not authorized, no provider account spend controls are available to verify, and a strict $0 ceiling cannot be established for the connected deployment path. Do not create a resource until the no-charge state is provable and publication is separately approved.
+- [ ] Three genuine customer conversations are still required. `CUSTOMER_CONVERSATIONS.md` has three blank evidence sections; fill them only after real interviews and permission to retain notes/quotes.
+- [ ] Applicant must personally validate first-person retrospective statements and enter five self-ratings in `RETRO.md`.
+- [ ] Capture real screenshots and run Lighthouse only after a real target is deployed; record actual scores. No screenshots, demo recording, public URL or Lighthouse result exists.
+- [ ] Review all final materials and submit the assignment yourself. No form was submitted.
+- [ ] A remote CI check has not run because nothing was pushed.
 
-- [ ] Read and personally approve the retrospective's first-person statements; supply your five self-ratings. The continuation could not author personal judgments.
-- [ ] Conduct three real 10–15 minute conversations with people who pay for LLM APIs, with permission to take notes and quote. Complete the existing templates honestly; currently 0/3 are done.
-- [ ] Decide whether an external deployment is acceptable under the $0 rule. Follow `FREE_DEPLOYMENT.md` only after verifying current service terms, no payment method/paid plan/overage, and no unexpected billing route. Stop if uncertain.
-- [ ] If using Supabase, run `backend/supabase_schema.sql` in a verified free project and test persistent reports, consent capture and the daily spend ledger. No live database credentials or integration test are available locally.
-- [ ] Keep LLM and email keys unset for a strict no-charge deployment. This leaves AI intake and transactional email unavailable; manual audit and public report links work when database storage is configured.
-- [ ] Verify current provider prices and quality-tier sources against the official links in `PRICING_SOURCES.md` and `MODEL_TIERS.md` before presenting recommendations as current.
-- [ ] After deployment, run Lighthouse and capture at least three genuine screenshots from the deployed URL. Record actual scores and add actual assets under `docs/screenshots/`.
-- [ ] Record a real demo and add its link; do not use the sample script as evidence.
-- [ ] Check CI on the actual commit after an approved push. The current changes have not been pushed, and a green remote check cannot be claimed yet.
-- [ ] Submit the Google Form only after separately approving the final materials.
+## History
 
-## Known Git-History Constraint
-
-The saved history inspected before this continuation contains commits on two distinct calendar dates (2026-12-22 and 2026-12-23). A genuine local commit adds the current work but cannot honestly recreate the five distinct historical commit days required by the brief. Do not rewrite dates or manufacture commits to hide this gap.
+Commit `d116b66` remains in genuine local history and has not been amended or pushed. Existing history spans two calendar dates; do not manufacture commit dates to suggest additional days of work.

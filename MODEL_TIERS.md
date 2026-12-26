@@ -35,3 +35,7 @@ Every model in `shared/src/pricing.ts` is assigned a baseline tier (`frontier`, 
 
 ## Engineering Judgment & Uncertainty
 - Where head-to-head public benchmarks for newer 2026 variants (e.g., `deepseek-flash` vs `gemini-2.5-flash` on enterprise `agentic` tool-calling) are incomplete, we conservatively keep fast/small models out of the `frontier` tier for `agentic` and `code_generation` so users who select "Must stay frontier" are never silently downgraded to a less reliable tool-caller.
+
+## Evidence status
+
+Tier assignments in this file are product heuristics, not results from a Meterline benchmark or customer interviews. Provider/model generations and model IDs change. The model catalog includes legacy IDs; check `PRICING_SOURCES.md` before presenting any displayed recommendation or savings estimate as current. No benchmark results or model-quality equivalence are claimed.
