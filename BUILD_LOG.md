@@ -64,3 +64,9 @@
 ## Continuation review — 2026-12-26
 
 Rechecked official provider pages during the continuation. The old note above described the earlier verification snapshot; it is not proof that the shipped catalog remains current. `PRICING_SOURCES.md` now records fresh official reference prices and exact discovered stale entries. The shipped catalog still needs a migration before live-current savings can be claimed. No customer conversations, live provider requests, database run, deployment, screenshots, or Lighthouse measurements were produced.
+
+## Catalog migration — 2026-12-26
+
+Migrated the active catalog to 17 exact IDs: OpenAI `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6-luna`; Anthropic `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`; Google `gemini-3.1-pro-preview`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`; Mistral `mistral-large-4`, `mistral-small-4`, `ministral-3-8b`; DeepSeek `deepseek-v4-pro`, `deepseek-flash`; Together `deepseek-ai/DeepSeek-V4.1-Flash-1214`, `zai-org/GLM-5.3-Flash`, `MiniMaxAI/MiniMax-M3.1-Flash`.
+
+Removed old OpenAI GPT-4o/o3-mini entries, generic Claude aliases, Gemini 2.5 IDs, old Mistral aliases, the non-API DeepSeek off-peak pseudo-ID, and retired/unverified Together Llama entries. Exact rates, official sources, contexts, cache scope and exclusions are recorded in `PRICING_SOURCES.md`. All entries state USD and verification date 2026-12-26; calculation blocks invalid/stale (>30 days) rates. Batch and committed capacity savings are disabled; Google/Mistral/DeepSeek/Together cache savings are disabled where write/TTL/storage terms are incomplete. No API calls were made.

@@ -19,7 +19,7 @@ import {
   Sparkles,
   TrendingDown,
 } from 'lucide-react';
-import { SPEND_BANDS, SpendBand } from '@meterline/shared';
+import { SPEND_BANDS, SpendBand, isPricingVersionCurrent } from '@meterline/shared';
 import { useAudit } from '../context/AuditContext';
 import { registerPriceAlert, saveLeadReport } from '../api/client';
 
@@ -129,7 +129,7 @@ export function ResultsPage() {
         <div>
           <h1 className="text-3xl font-bold text-white">Optimization Report</h1>
           <p className="mt-1 text-xs text-slate-400">
-            Pricing catalog v{report.pricingVersion} · Deterministic sequential calculation
+            USD list-price estimate · Catalog v{report.pricingVersion} · Inputs and routing assumptions affect results
           </p>
         </div>
         <Link
@@ -139,6 +139,12 @@ export function ResultsPage() {
           Edit Workloads
         </Link>
       </div>
+
+      {!isPricingVersionCurrent(report.pricingVersion) && (
+        <div role="alert" className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-sm text-amber-200">
+          This saved estimate uses an older pricing catalog ({report.pricingVersion}). Recalculate before relying on or sharing its amounts.
+        </div>
+      )}
 
       {/* Headline KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -180,7 +186,7 @@ export function ResultsPage() {
               Ask Meterline to follow up about this savings opportunity
             </h2>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Save the report and optionally ask Meterline to contact you. This form records a follow-up request; it does not book or confirm a meeting. Estimated committed-capacity savings are {fmtUsd(report.leverTotals.committedCapacity)}/mo.
+              Save the report and optionally ask Meterline to contact you. This form records a follow-up request; it does not book or confirm a meeting. Committed-capacity discounts are not included in this estimate.
             </p>
           </div>
           <a
@@ -201,7 +207,7 @@ export function ResultsPage() {
             <h2>Your current LLM setup is already lean</h2>
           </div>
           <p className="mt-2 text-sm text-slate-300">
-            Estimated savings are under $50/month ({fmtUsd(report.totalMonthlySavings)}/mo). We won’t manufacture artificial savings—instead, enter your email below to get notified when OpenAI, Anthropic, Google, Mistral, DeepSeek, or Together AI cut prices for your stack.
+            Estimated savings are under $50/month ({fmtUsd(report.totalMonthlySavings)}/mo). Future price-alert interest is opt-in only. Meterline does not currently monitor provider prices or send automated price-change notices.
           </p>
         </div>
       )}

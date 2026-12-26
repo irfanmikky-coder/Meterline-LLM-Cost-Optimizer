@@ -1,6 +1,8 @@
 # Product & Growth Metrics
 
-## North Star Metric
+> **Status:** These are proposed definitions and thresholds only. No analytics have been implemented and no observed data or conversion result is claimed.
+
+## Proposed North Star Metric
 **Qualified High-Savings Leads Captured per Week** (number of unique users who complete an audit showing `> $1,000/mo` in savings and submit their email to save/share the report).
 
 **Why not DAU?** An LLM cost auditor is an occasional-use utility—an engineering team runs it once a quarter or after a pricing/traffic shock, not every day. Measuring Daily Active Users would incentivize noisy gimmicks instead of accurate, high-intent lead generation for Meterline.

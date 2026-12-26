@@ -1,41 +1,24 @@
-# Model Quality Tiers by Task Type
+# Model Tiers and Routing Assumptions
 
-Every model in `shared/src/pricing.ts` is assigned a baseline tier (`frontier`, `mid`, `small`) and task-specific tier overrides across all six task types (`chat`, `classification`, `summarisation`, `code_generation`, `rag_qa`, `agentic`).
+## Current catalog
 
-## Quality Requirement Mapping
-- `frontier` ("Must stay frontier"): Eligible models must have `taskTiers[taskType] === 'frontier'`. Automatic small-model routing is disabled.
-- `good_enough` ("Good enough is fine"): Eligible models have `taskTiers[taskType]` in `['frontier', 'mid']`. 35% of easy requests are routed to the cheapest `small` model.
-- `cheapest` ("Cheapest that works"): All tiers (`frontier`, `mid`, `small`) are eligible.
+The selectable model IDs and dated prices are defined in `shared/src/pricing.ts` and sourced in `PRICING_SOURCES.md`. Inputs are limited to the context window for which the listed rate was verified. Prices are USD list-price estimates. Missing, unsupported, malformed or more-than-30-day-old prices stop calculation.
 
-## Evidence & Benchmark Sources
-1. **OpenAI (`gpt-4o`, `o3-mini`, `gpt-4o-mini`)**
-   - `gpt-4o`: Frontier across all tasks — [LMSYS Chatbot Arena](https://lmarena.ai/) & [OpenAI Model Docs](https://platform.openai.com/docs/models).
-   - `o3-mini`: Mid-tier general, promoted to `frontier` for `code_generation` and `agentic` reasoning — [OpenAI o3-mini System Card](https://openai.com/index/openai-o3-mini/).
-   - `gpt-4o-mini`: Small tier overall, promoted to `mid` for `classification` and `summarisation` where structured output and short-form synthesis match mid-tier accuracy — [OpenAI GPT-4o mini Announcement](https://openai.com/index/gpt-4o-mini-advancing-cost-efficient-intelligence/).
-2. **Anthropic (`claude-opus`, `claude-sonnet`, `claude-haiku`)**
-   - `claude-opus`: Frontier across all tasks — [Anthropic Models Overview](https://docs.anthropic.com/en/docs/about-claude/models).
-   - `claude-sonnet`: Mid-tier cost, promoted to `frontier` for `code_generation`, `agentic`, and `rag_qa` based on SWE-bench Verified and tool-use benchmarks — [Anthropic Claude Benchmarks](https://www.anthropic.com/news).
-   - `claude-haiku`: Small tier overall, promoted to `mid` for `classification` and `summarisation`.
-3. **Google Gemini (`gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.5-flash-lite`)**
-   - `gemini-2.5-pro`: Frontier across all tasks — [Google Gemini 2.5 Technical Report](https://deepmind.google/technologies/gemini/).
-   - `gemini-2.5-flash`: Mid-tier overall, promoted to `frontier` for `classification`, `summarisation`, and `rag_qa` due to 1M context window and strong needle-in-a-haystack retrieval — [Gemini API Docs](https://ai.google.dev/gemini-api/docs/models).
-   - `gemini-2.5-flash-lite`: Small tier overall, promoted to `mid` for `classification`.
-4. **Mistral (`mistral-large`, `mistral-small`, `ministral-8b`)**
-   - `mistral-large`: Frontier across all tasks — [Mistral Documentation](https://docs.mistral.ai/getting-started/models/models_overview/).
-   - `mistral-small`: Mid-tier across all tasks.
-   - `ministral-8b`: Small tier across all tasks.
-5. **DeepSeek (`deepseek-v4-pro`, `deepseek-flash`, `deepseek-flash-offpeak`)**
-   - `deepseek-v4-pro`: Frontier across all tasks — [DeepSeek API Docs](https://api-docs.deepseek.com/).
-   - `deepseek-flash`: Mid-tier overall, promoted to `frontier` for `classification`.
-   - `deepseek-flash-offpeak`: Small cost tier (same weights as Flash, scheduled off-peak), conservative `small` for `chat`/`agentic` due to latency window, `mid` for `classification`/`summarisation`.
-6. **Together AI Open-Weight (`llama-3.3-70b-turbo`, `llama-4-maverick`, `llama-3.1-8b-turbo`)**
-   - `llama-3.3-70b-turbo`: Mid-tier overall, `frontier` for `chat`, `summarisation`, and `rag_qa` — [Meta Llama 3.3 Model Card](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct).
-   - `llama-4-maverick`: Mid-tier across all tasks — [Meta Llama 4 Release](https://ai.meta.com/blog/llama-4-multimodal-intelligence/).
-   - `llama-3.1-8b-turbo`: Small tier across all tasks.
+## Tier meaning
 
-## Engineering Judgment & Uncertainty
-- Where head-to-head public benchmarks for newer 2026 variants (e.g., `deepseek-flash` vs `gemini-2.5-flash` on enterprise `agentic` tool-calling) are incomplete, we conservatively keep fast/small models out of the `frontier` tier for `agentic` and `code_generation` so users who select "Must stay frontier" are never silently downgraded to a less reliable tool-caller.
+`frontier`, `mid` and `small` are Meterline routing labels. Per-task overrides are product heuristics only; they are not derived from a Meterline benchmark, do not prove model equivalence, and do not promise equal production quality. The current assignments are:
 
-## Evidence status
+| Provider | Frontier | Mid | Small |
+| --- | --- | --- | --- |
+| OpenAI | `gpt-6.3-astra` | `gpt-6.2-sol` | `gpt-6-luna` |
+| Anthropic | `claude-opus-5-6` | `claude-sonnet-5-6` | `claude-haiku-5-5` (price through 100k prompts) |
+| Google | `gemini-3.1-pro-preview` (price through 200k) | `gemini-3.5-flash-lite` | `gemini-3.1-flash-lite` |
+| Mistral | `mistral-large-4` | `mistral-small-4` | `ministral-3-8b` |
+| DeepSeek | `deepseek-v4-pro` (peak price) | `deepseek-flash` (peak price) | No separately-priced off-peak model |
+| Together | `deepseek-ai/DeepSeek-V4.1-Flash-1214` | `zai-org/GLM-5.3-Flash` | `MiniMaxAI/MiniMax-M3.1-Flash` |
 
-Tier assignments in this file are product heuristics, not results from a Meterline benchmark or customer interviews. Provider/model generations and model IDs change. The model catalog includes legacy IDs; check `PRICING_SOURCES.md` before presenting any displayed recommendation or savings estimate as current. No benchmark results or model-quality equivalence are claimed.
+Routing only selects candidates whose declared task tier satisfies the user-selected quality requirement. The tier label remains an assumption. Review capabilities, data policy, latency, context and your own evals before switching a production workload. No benchmark or customer validation is claimed.
+
+## Limitations
+
+DeepSeek’s off-peak rate is time-based, so Meterline uses peak prices and does not treat it as a separate model. Batch savings are disabled. Google caching savings are disabled because storage charges are not represented. All remaining caching estimates simplify repeated-prefix reuse and TTL. See `PRICING_SOURCES.md` for rates, sources, and exclusions.

@@ -4,14 +4,14 @@ import {
   generateOptimizationReport,
   optimizeWorkload,
 } from './costEngine.js';
-import { MODEL_CATALOG } from './pricing.js';
+import { MODEL_CATALOG, PRICING_MAX_AGE_DAYS, isPricingCurrent, isPricingVersionCurrent } from './pricing.js';
 import { WorkloadLine } from './types.js';
 
 const baseWorkload: WorkloadLine = {
   id: 'w-1',
   label: 'Support Chatbot',
   provider: 'openai',
-  modelId: 'gpt-4o',
+  modelId: 'gpt-6.3-astra',
   requestsPerMonth: 100_000,
   avgInputTokens: 2000,
   avgOutputTokens: 500,
@@ -22,6 +22,39 @@ const baseWorkload: WorkloadLine = {
 };
 
 describe('Deterministic Cost Engine', () => {
+  it('contains unique exact model IDs with dated verified USD rates for every provider', () => {
+    expect(new Set(MODEL_CATALOG.map((model) => model.id)).size).toBe(MODEL_CATALOG.length);
+    expect(new Set(MODEL_CATALOG.map((model) => model.provider))).toEqual(new Set(['openai', 'anthropic', 'google', 'mistral', 'deepseek', 'together']));
+    for (const model of MODEL_CATALOG) {
+      expect(model.currency).toBe('USD');
+      expect(model.pricingUrl).toMatch(/^https:\/\//);
+      expect(isPricingCurrent(model)).toBe(true);
+    }
+    expect(PRICING_MAX_AGE_DAYS).toBe(30);
+    expect(isPricingVersionCurrent('2020-01-01')).toBe(false);
+    expect(isPricingVersionCurrent('not-a-date')).toBe(false);
+  });
+
+  it('fails closed for missing, invalid, or stale rate metadata', () => {
+    const model = MODEL_CATALOG[0];
+    expect(isPricingCurrent({ ...model, verifiedDate: '2020-01-01' })).toBe(false);
+    expect(isPricingCurrent({ ...model, currency: 'EUR' as 'USD' })).toBe(false);
+    expect(isPricingCurrent({ ...model, inputPer1M: Number.NaN })).toBe(false);
+    expect(isPricingCurrent({ ...model, verifiedDate: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10) })).toBe(false);
+  });
+
+  it('uses the listed cache read and write rates and leaves unverified batch savings disabled', () => {
+    const model = MODEL_CATALOG.find((entry) => entry.id === 'gpt-6-luna');
+    expect(model?.caching.readPer1M).toBe(0.01);
+    expect(model?.caching.writePer1M).toBe(0.125);
+    expect(MODEL_CATALOG.every((entry) => !entry.batch.supported)).toBe(true);
+  });
+
+  it('filters models whose verified rate applies only to a smaller input context', () => {
+    const result = optimizeWorkload({ ...baseWorkload, provider: 'google', modelId: 'gemini-3.5-flash-lite', avgInputTokens: 210_000, qualityRequirement: 'frontier', repeatedPrefixPct: 0 });
+    expect(result.topOptions.every((option) => option.modelId !== 'gemini-3.1-pro-preview')).toBe(true);
+  });
+
   it('calculates exact baseline input/output tokens and monthly cost', () => {
     const result = optimizeWorkload({
       ...baseWorkload,
@@ -30,11 +63,11 @@ describe('Deterministic Cost Engine', () => {
       batchEligiblePct: 0,
     });
 
-    // 100k * 2000 = 200M input tokens -> 200 * $2.50 = $500
-    // 100k * 500 = 50M output tokens -> 50 * $10.00 = $500
+    // 100k * 2000 = 200M input tokens -> 200 * $8 = $1,600
+    // 100k * 500 = 50M output tokens -> 50 * $40 = $2,000
     expect(result.monthlyInputTokens).toBe(200_000_000);
     expect(result.monthlyOutputTokens).toBe(50_000_000);
-    expect(result.baselineMonthlyCost).toBe(1000);
+    expect(result.baselineMonthlyCost).toBe(3600);
   });
 
   it('downgrades to the cheapest eligible model satisfying quality requirement', () => {
@@ -45,7 +78,7 @@ describe('Deterministic Cost Engine', () => {
       batchEligiblePct: 0,
     });
 
-    expect(result.recommendedModelId).not.toBe('gpt-4o');
+    expect(result.recommendedModelId).not.toBe('gpt-6.3-astra');
     expect(result.levers.modelDowngrade).toBeGreaterThan(800);
     expect(result.topOptions.length).toBe(3);
   });
@@ -64,13 +97,16 @@ describe('Deterministic Cost Engine', () => {
   });
 
   it('calculates prompt caching savings only when prefix meets provider minimum tokens', () => {
-    // Use code_generation so targetModel is a frontier model with caching support (e.g. mistral-large, minTokens: 1024)
+    // Keep the OpenAI small model as the target so this exercises its documented cache threshold.
     const belowMin = optimizeWorkload({
       ...baseWorkload,
-      taskType: 'code_generation',
+      provider: 'openai',
+      modelId: 'gpt-6-luna',
+      taskType: 'chat',
       avgInputTokens: 1000,
+      avgOutputTokens: 10,
       repeatedPrefixPct: 50, // 500 tokens < 1024 minTokens
-      qualityRequirement: 'frontier',
+      qualityRequirement: 'cheapest',
     });
     expect(belowMin.levers.promptCaching).toBe(0);
     expect(belowMin.notes.some((n) => n.includes('below'))).toBe(true);
@@ -78,32 +114,33 @@ describe('Deterministic Cost Engine', () => {
     // 60% of 3000 = 1800 tokens >= 1024 -> caching applies
     const aboveMin = optimizeWorkload({
       ...baseWorkload,
-      taskType: 'code_generation',
-      provider: 'anthropic',
-      modelId: 'claude-sonnet',
+      taskType: 'chat',
+      provider: 'openai',
+      modelId: 'gpt-6-luna',
       avgInputTokens: 3000,
+      avgOutputTokens: 10,
       repeatedPrefixPct: 60,
-      qualityRequirement: 'frontier',
+      qualityRequirement: 'cheapest',
     });
     expect(aboveMin.levers.promptCaching).toBeGreaterThan(0);
   });
 
-  it('applies batch pricing only to batch-eligible traffic and respects unsupported models', () => {
+  it('does not claim batch savings when no exact model-level discount was verified', () => {
     const withBatch = optimizeWorkload({
       ...baseWorkload,
       taskType: 'code_generation',
       provider: 'openai',
-      modelId: 'gpt-4o',
+      modelId: 'gpt-6.3-astra',
       qualityRequirement: 'frontier',
       repeatedPrefixPct: 0,
       batchEligiblePct: 40,
     });
-    expect(withBatch.levers.batchPricing).toBeGreaterThan(0);
+    expect(withBatch.levers.batchPricing).toBe(0);
 
     const togetherNoBatch = optimizeWorkload({
       ...baseWorkload,
       provider: 'together',
-      modelId: 'llama-3.3-70b-turbo',
+      modelId: 'deepseek-ai/DeepSeek-V4.1-Flash-1214',
       avgInputTokens: 500,
       avgOutputTokens: 2000,
       taskType: 'chat',
@@ -111,29 +148,28 @@ describe('Deterministic Cost Engine', () => {
       repeatedPrefixPct: 0,
       batchEligiblePct: 50,
     });
-    expect(togetherNoBatch.recommendedModelId).toBe('llama-3.3-70b-turbo');
+    expect(togetherNoBatch.recommendedModelId).toBe('deepseek-ai/DeepSeek-V4.1-Flash-1214');
     expect(togetherNoBatch.levers.batchPricing).toBe(0);
   });
 
-  it('applies routing savings for non-frontier mid/frontier models and committed capacity 20%', () => {
+  it('applies scenario-based routing savings and disables unverified committed capacity', () => {
     const result = optimizeWorkload({
       ...baseWorkload,
       provider: 'openai',
-      modelId: 'gpt-4o',
+      modelId: 'gpt-6.3-astra',
       qualityRequirement: 'good_enough',
       repeatedPrefixPct: 0,
       batchEligiblePct: 0,
     });
 
-    // Committed capacity should always be > 0 when remaining spend > 0
-    expect(result.levers.committedCapacity).toBeGreaterThan(0);
+    expect(result.levers.committedCapacity).toBe(0);
   });
 
   it('does not route chat requests to a small model that fails the good-enough quality bar', () => {
     const result = optimizeWorkload({
       ...baseWorkload,
       provider: 'openai',
-      modelId: 'gpt-4o',
+      modelId: 'gpt-6.3-astra',
       taskType: 'chat',
       qualityRequirement: 'good_enough',
       repeatedPrefixPct: 0,
@@ -148,7 +184,7 @@ describe('Deterministic Cost Engine', () => {
     const result = optimizeWorkload({
       ...baseWorkload,
       provider: 'anthropic',
-      modelId: 'claude-opus',
+      modelId: 'claude-opus-5-6',
       requestsPerMonth: 200_000,
       avgInputTokens: 4000,
       avgOutputTokens: 1000,
@@ -192,7 +228,7 @@ describe('Deterministic Cost Engine', () => {
       optimizeWorkload({
         ...baseWorkload,
         provider: 'anthropic',
-        modelId: 'gpt-4o',
+        modelId: 'gpt-6.3-astra',
       })
     ).toThrow(CostEngineError);
   });
@@ -211,7 +247,7 @@ describe('Deterministic Cost Engine', () => {
       {
         ...baseWorkload,
         provider: 'google',
-        modelId: 'gemini-2.5-flash-lite',
+        modelId: 'gemini-3.1-flash-lite',
         requestsPerMonth: 1000,
         avgInputTokens: 500,
         avgOutputTokens: 100,

@@ -29,3 +29,7 @@ No scores are filled in because these are personal judgments and the applicant d
 - **Design sense:** [your score and reason]
 - **Problem-solving:** [your score and reason]
 - **Product thinking:** [your score and reason]
+
+## Continuation update — 2026-12-26
+
+The currently shipped 17-model catalog and safety limitations are documented in `PRICING_SOURCES.md`; earlier personal narrative in sections 1–4 describes prior-session claims and requires the applicant’s own verification. The new catalog work is tool-assisted continuation work, not personal experience from the original assignment days. No interview, live API result, deployment or pricing invoice was created.

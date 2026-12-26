@@ -42,6 +42,9 @@ export interface ModelPricing {
   inputPer1M: number;
   /** USD per 1M output tokens */
   outputPer1M: number;
+  currency: 'USD';
+  /** Maximum input size supported by the exact verified rate in this catalog. */
+  contextWindowTokens: number;
   /** Prompt caching support & rates */
   caching: {
     supported: boolean;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MODEL_CATALOG, PRICING_VERSION, PROVIDER_NAMES, ProviderId } from '@meterline/shared';
+import { MODEL_CATALOG, PRICING_VERSION, PROVIDER_NAMES, ProviderId, isPricingCurrent } from '@meterline/shared';
 import { ExternalLink } from 'lucide-react';
 
 export function ModelsPage() {
@@ -15,10 +15,10 @@ export function ModelsPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-white">
-            Verified Model Pricing &amp; Quality Tiers
+            Official Model Rates &amp; Routing Tiers
           </h1>
           <p className="mt-2 text-sm text-slate-400">
-            Centralized pricing catalog (verified {PRICING_VERSION}) across 6 providers: flagship, mid-tier, and smallest models.
+            USD list prices per 1M tokens from official sources, verified {PRICING_VERSION}. Estimates are capped at each listed context limit; tier labels are routing heuristics, not quality guarantees.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -60,7 +60,8 @@ export function ModelsPage() {
               <th className="px-4 py-3.5 text-right">Input / 1M</th>
               <th className="px-4 py-3.5 text-right">Output / 1M</th>
               <th className="px-4 py-3.5 text-right">Cache Read / 1M</th>
-              <th className="px-4 py-3.5 text-right">Batch Discount</th>
+              <th className="px-4 py-3.5 text-right">Cache Write / 1M</th>
+              <th className="px-4 py-3.5">Input Price Limit</th>
               <th className="px-4 py-3.5">Source</th>
             </tr>
           </thead>
@@ -88,18 +89,21 @@ export function ModelsPage() {
                   </span>
                 </td>
                 <td className="px-4 py-3.5 text-right font-mono text-slate-200">
-                  ${m.inputPer1M.toFixed(3)}
+                  {m.currency} ${m.inputPer1M.toFixed(3)}
                 </td>
                 <td className="px-4 py-3.5 text-right font-mono text-slate-200">
-                  ${m.outputPer1M.toFixed(3)}
+                  {m.currency} ${m.outputPer1M.toFixed(3)}
                 </td>
                 <td className="px-4 py-3.5 text-right font-mono text-slate-300">
-                  {m.caching.supported && m.caching.readPer1M !== null
+                  {m.caching.readPer1M !== null
                     ? `$${m.caching.readPer1M.toFixed(3)}`
                     : '—'}
                 </td>
                 <td className="px-4 py-3.5 text-right font-mono text-slate-300">
-                  {m.batch.supported ? `${Math.round(m.batch.discountFraction * 100)}%` : '—'}
+                  {m.caching.supported && m.caching.writePer1M !== null ? `$${m.caching.writePer1M.toFixed(3)}` : 'Not priced'}
+                </td>
+                <td className="px-4 py-3.5 text-xs text-slate-300">
+                  {m.contextWindowTokens.toLocaleString()} tokens
                 </td>
                 <td className="px-4 py-3.5">
                   <a
@@ -111,12 +115,14 @@ export function ModelsPage() {
                     Official
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
+                  <div className={`mt-1 text-[10px] ${isPricingCurrent(m) ? 'text-slate-500' : 'text-rose-300'}`}>{isPricingCurrent(m) ? `Verified ${m.verifiedDate}; no batch discount assumed` : `Stale since ${m.verifiedDate}; calculations blocked`}</div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <p className="mt-4 text-xs text-slate-500">A published cached-input price does not by itself guarantee a usable discount. Cache savings are enabled only where read, write and TTL assumptions are verified; separate storage fees are excluded where noted. Batch savings are disabled. Review the provider source and test model quality before changing production traffic.</p>
     </div>
   );
 }

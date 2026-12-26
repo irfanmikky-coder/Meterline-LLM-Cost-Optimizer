@@ -17,7 +17,7 @@ From the project root, run `npm run dev`, open the local frontend URL shown by V
 
 ## Requirements before any future deployment
 
-1. Reconcile `shared/src/pricing.ts` with current exact model IDs and official rates; add regression tests for catalog/provider mappings.
+1. The current exact model IDs and official list rates are in `shared/src/pricing.ts`; refresh them again if more than 30 days pass.
 2. Obtain separate permission to publish/push the repository and connect a hosting account.
 3. Before creating anything, inspect provider account-level spend controls and confirm no payment method, paid workspace, automatic upgrade, or billable overage path is enabled. Stop if not provable.
 4. If an allowed $0 setup is verified, use only provider subdomains, keep LLM/email keys absent, set Supabase secret server-side only, and record actual settings.

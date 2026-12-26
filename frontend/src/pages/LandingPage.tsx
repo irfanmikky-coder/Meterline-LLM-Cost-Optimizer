@@ -118,7 +118,7 @@ export function LandingPage() {
               {
                 step: '02',
                 title: 'Deterministic, non-overlapping math',
-                desc: 'Our TypeScript cost engine applies levers in strict order—Downgrade → Caching → Batch → Routing → Committed Capacity—so savings are never double-counted.',
+              desc: 'The TypeScript engine uses dated token prices and explicit cache/routing assumptions. Batch and committed-capacity discounts are disabled until exact rates are verified.',
               },
               {
                 step: '03',

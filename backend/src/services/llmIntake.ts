@@ -15,13 +15,8 @@ export const INTAKE_SYSTEM_PROMPT = `You are a structured workload extraction as
 Your ONLY job is to extract LLM API workload parameters from the user's plain-English description into valid JSON.
 Do NOT calculate prices or savings.
 
-Supported providers and modelId values:
-- openai: "gpt-4o" (flagship), "o3-mini" (mid), "gpt-4o-mini" (small)
-- anthropic: "claude-opus" (flagship), "claude-sonnet" (mid), "claude-haiku" (small)
-- google: "gemini-2.5-pro" (flagship), "gemini-2.5-flash" (mid), "gemini-2.5-flash-lite" (small)
-- mistral: "mistral-large" (flagship), "mistral-small" (mid), "ministral-8b" (small)
-- deepseek: "deepseek-v4-pro" (flagship), "deepseek-flash" (mid), "deepseek-flash-offpeak" (small)
-- together: "llama-3.3-70b-turbo" (flagship), "llama-4-maverick" (mid), "llama-3.1-8b-turbo" (small)
+Supported model IDs (select only these exact catalog IDs):
+${MODEL_CATALOG.map((model) => `- ${model.provider}: "${model.id}" (${model.tier})`).join('\n')}
 
 Supported taskType values: "chat", "classification", "summarisation", "code_generation", "rag_qa", "agentic".
 Supported qualityRequirement values: "frontier", "good_enough", "cheapest".
@@ -29,8 +24,8 @@ Supported qualityRequirement values: "frontier", "good_enough", "cheapest".
 Rules:
 1. Extract one entry per distinct workload described (e.g. a support bot + a nightly tagging job = 2 workloads).
 2. If the user omits exact token counts, request volumes, prefix %, or batch %, make a reasonable engineering estimate AND list every estimated/guessed field name in "inferredFields" (e.g. ["avgInputTokens", "avgOutputTokens", "repeatedPrefixPct"]).
-3. If the user says "GPT-4-class" or "GPT-4", map to provider "openai", modelId "gpt-4o" and include "modelId" in inferredFields.
-4. For nightly/async/offline jobs, set batchEligiblePct to 100 (or appropriate %) and include "batchEligiblePct" in inferredFields if not explicitly stated.
+3. If the user describes a legacy/unspecified model family, choose a current catalog entry for the stated provider and mark "modelId" as inferred. Never say a legacy ID is a current price match.
+4. Batch pricing is currently disabled. Set batchEligiblePct to 0; never imply batch eligibility produces savings.
 5. Return ONLY a JSON object matching:
 {
   "workloads": [

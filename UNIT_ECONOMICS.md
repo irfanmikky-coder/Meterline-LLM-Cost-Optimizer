@@ -1,6 +1,10 @@
 # Unit Economics
 
-## Customer Value & Contract Assumptions (Labelled Assumptions)
+## Hypothetical Scenario Only — Not Actual Unit Economics
+
+No customer interviews, contracts, revenue, API usage, CAC, churn, or conversion data have been collected or verified. The figures below are assignment scenario assumptions, not Meterline results or a pricing offer. They must not be used as actual business claims.
+
+## Customer Value & Contract Assumptions (Unvalidated)
 - **Target Customer:** Series A/B startup spending **\$5,000/month** gross on LLM APIs before optimization.
 - **Meterline Contract:** Meterline commits capacity and routes traffic, delivering a **20% net discount** to the customer (\$4,000/mo customer bill) while procuring wholesale committed capacity at **30% below list** (\$3,500/mo COGS).
 - **Monthly Revenue per Customer:** \$4,000/mo

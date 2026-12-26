@@ -7,7 +7,7 @@ const FAQS = [
   },
   {
     q: 'How accurate is this?',
-    a: 'All token math, model downgrades, prompt caching, batch discounts, routing, and committed capacity calculations are 100% deterministic TypeScript using published per-token prices verified against official provider pricing pages (see PRICING_SOURCES.md). We never let an LLM compute financial numbers, and we apply levers sequentially so savings are never double-counted.',
+    a: 'Token math uses dated official USD rates and explicit workload assumptions in deterministic TypeScript. Batch and committed-capacity discounts are disabled; cache and routing savings are estimates, not guaranteed savings. We never let an LLM compute financial numbers.',
   },
   {
     q: 'Where is AI used in this tool?',
@@ -15,7 +15,7 @@ const FAQS = [
   },
   {
     q: 'Why do you apply optimization levers in a specific order?',
-    a: 'Levers interact. For example, if you downgrade a workload from a $4/1M model to a $0.10/1M model, prompt caching savings must be calculated on the $0.10/1M replacement model—not the old $4/1M model. Our engine applies: (1) Model Downgrade → (2) Prompt Caching → (3) Batch Pricing → (4) Easy-Request Routing → (5) Committed Capacity.',
+    a: 'The engine first compares eligible current model rates, then estimates supported cache and routing scenarios without double-counting. It excludes batch and committed-capacity discounts. Read the source date, context limit and assumptions before acting.',
   },
   {
     q: 'What if my setup is already cost-efficient?',

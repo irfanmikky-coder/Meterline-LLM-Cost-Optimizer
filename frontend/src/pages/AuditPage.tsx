@@ -12,6 +12,8 @@ import {
   WorkloadAuditRequestSchema,
   WorkloadLine,
   getModelsByProvider,
+  getModelById,
+  isPricingCurrent,
 } from '@meterline/shared';
 import {
   AlertTriangle,
@@ -48,7 +50,7 @@ function createEmptyWorkload(): WorkloadLine {
     id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     label: 'New LLM Workload',
     provider: 'openai',
-    modelId: 'gpt-4o',
+    modelId: 'gpt-6.3-astra',
     requestsPerMonth: 50_000,
     avgInputTokens: 1500,
     avgOutputTokens: 400,
@@ -129,7 +131,7 @@ export function AuditPage() {
         const next: WorkloadLine = { ...w, ...patch };
         // If provider changed, ensure modelId belongs to that provider
         if (patch.provider && patch.provider !== w.provider) {
-          const providerModels = getModelsByProvider(patch.provider);
+          const providerModels = getModelsByProvider(patch.provider).filter((model) => isPricingCurrent(model));
           next.modelId = providerModels[0]?.id ?? MODEL_CATALOG[0].id;
         }
         // Clear inferred flag on any field the user explicitly edits
@@ -164,6 +166,15 @@ export function AuditPage() {
       return;
     }
 
+    const unsupported = parsed.data.workloads.find((line) => {
+      const model = getModelById(line.modelId);
+      return !model || !isPricingCurrent(model) || model.provider !== line.provider || line.avgInputTokens > model.contextWindowTokens;
+    });
+    if (unsupported) {
+      setSubmitError(`Choose a current catalog model and stay within its verified input-price context for "${unsupported.label}". Legacy or stale saved model selections are blocked.`);
+      return;
+    }
+
     setValidationErrors({});
     setCalcLoading(true);
     try {
@@ -188,7 +199,7 @@ export function AuditPage() {
         <div>
           <h1 className="text-3xl font-bold text-white">LLM Workload Audit</h1>
           <p className="mt-1.5 text-sm text-slate-400">
-            Describe your workloads in plain English or enter them manually below. Your draft persists automatically.
+            Describe workloads or enter them manually. Estimates use dated USD token rates; review inferred values and model assumptions before relying on savings.
           </p>
         </div>
         <button
@@ -318,7 +329,7 @@ export function AuditPage() {
         </div>
 
         {workloads.map((w, index) => {
-          const providerModels = getModelsByProvider(w.provider);
+                const providerModels = getModelsByProvider(w.provider).filter((model) => isPricingCurrent(model));
           return (
             <div
               key={w.id}
@@ -410,7 +421,7 @@ export function AuditPage() {
                   >
                     {providerModels.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.displayName} (${m.inputPer1M}/${m.outputPer1M} per 1M)
+                        {m.displayName} (${m.inputPer1M}/${m.outputPer1M} USD per 1M; verified {m.verifiedDate})
                       </option>
                     ))}
                   </select>
@@ -603,7 +614,7 @@ export function AuditPage() {
                     htmlFor={`batch-${w.id}`}
                     className="flex items-center gap-2 text-xs font-medium text-slate-300 mb-1.5"
                   >
-                    <span>Can Wait 24h / Batch (%)</span>
+                    <span>Batch eligible (pricing not verified)</span>
                     {isInferred(w, 'batchEligiblePct') && (
                       <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
                         AI Inferred
@@ -621,6 +632,7 @@ export function AuditPage() {
                     }
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-mono text-white focus:border-brand-500 focus:outline-none"
                   />
+                  <p className="mt-1 text-[10px] text-slate-500">Batch discounts are disabled, so this value does not reduce the estimate.</p>
                   {validationErrors[`workloads.${index}.batchEligiblePct`] && (
                     <p className="mt-1 text-xs text-rose-400">
                       {validationErrors[`workloads.${index}.batchEligiblePct`]}

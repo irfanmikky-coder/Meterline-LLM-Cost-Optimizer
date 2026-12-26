@@ -1,4 +1,4 @@
-import { MODEL_CATALOG, PRICING_VERSION, getModelById } from './pricing.js';
+import { MODEL_CATALOG, PRICING_VERSION, getModelById, isPricingCurrent } from './pricing.js';
 import {
   LeverBreakdown,
   ModelOptionComparison,
@@ -11,7 +11,6 @@ import {
   WorkloadOptimizationResult,
 } from './types.js';
 
-export const COMMITTED_CAPACITY_DISCOUNT = 0.2;
 export const ROUTING_EASY_REQUEST_SHARE = 0.35;
 const MINUTES_PER_MONTH = 43_200; // 30 days * 24h * 60m
 
@@ -45,6 +44,9 @@ export function calculateBaseMonthlyCost(
   monthlyInputTokens: number,
   monthlyOutputTokens: number
 ): number {
+  if (!isPricingCurrent(model)) {
+    throw new CostEngineError(`Pricing for "${model.id}" is unavailable or stale; no estimate was calculated.`);
+  }
   const inputCost = (monthlyInputTokens / 1_000_000) * model.inputPer1M;
   const outputCost = (monthlyOutputTokens / 1_000_000) * model.outputPer1M;
   return inputCost + outputCost;
@@ -66,7 +68,7 @@ function buildTradeOffNote(
         ? 'Mid-tier quality'
         : 'Small/fast tier';
   const cacheLabel = candidate.caching.supported ? 'supports caching' : 'no caching';
-  const batchLabel = candidate.batch.supported ? '50% batch API' : 'no batch API';
+  const batchLabel = candidate.batch.supported ? 'verified batch pricing' : 'batch discount not modeled';
   return `${tierLabel} for ${taskType.replace('_', ' ')}; ${cacheLabel}, ${batchLabel}.`;
 }
 
@@ -79,6 +81,9 @@ export function optimizeWorkload(workload: WorkloadLine): WorkloadOptimizationRe
     throw new CostEngineError(
       `Model "${workload.modelId}" belongs to "${currentModel.provider}", not "${workload.provider}".`
     );
+  }
+  if (workload.avgInputTokens > currentModel.contextWindowTokens) {
+    throw new CostEngineError(`Input size for "${currentModel.displayName}" exceeds the verified pricing context limit of ${currentModel.contextWindowTokens.toLocaleString()} tokens.`);
   }
 
   const monthlyInputTokens = workload.requestsPerMonth * workload.avgInputTokens;
@@ -136,6 +141,7 @@ export function optimizeWorkload(workload: WorkloadLine): WorkloadOptimizationRe
 
   // Step 1: Model Downgrade
   const eligibleModels = MODEL_CATALOG.filter((m) =>
+    isPricingCurrent(m) && workload.avgInputTokens <= m.contextWindowTokens &&
     tierSatisfiesRequirement(m.taskTiers[workload.taskType], workload.qualityRequirement)
   );
 
@@ -203,7 +209,7 @@ export function optimizeWorkload(workload: WorkloadLine): WorkloadOptimizationRe
       batchSavings =
         postCachingCost * (workload.batchEligiblePct / 100) * targetModel.batch.discountFraction;
     } else {
-      notes.push(`${targetModel.displayName} does not offer a published async batch discount.`);
+      notes.push(`No verified batch discount is modeled for ${targetModel.displayName}; batch eligibility does not reduce this estimate.`);
     }
   }
   const postBatchCost = Math.max(0, postCachingCost - batchSavings);
@@ -215,7 +221,7 @@ export function optimizeWorkload(workload: WorkloadLine): WorkloadOptimizationRe
     targetModel.taskTiers[workload.taskType] !== 'small'
   ) {
     const smallModels = MODEL_CATALOG.filter(
-      (m) => m.tier === 'small' && tierSatisfiesRequirement(m.taskTiers[workload.taskType], workload.qualityRequirement)
+      (m) => isPricingCurrent(m) && m.tier === 'small' && workload.avgInputTokens <= m.contextWindowTokens && tierSatisfiesRequirement(m.taskTiers[workload.taskType], workload.qualityRequirement)
     )
       .map((m) => ({
         model: m,
@@ -234,8 +240,8 @@ export function optimizeWorkload(workload: WorkloadLine): WorkloadOptimizationRe
   }
   const postRoutingCost = Math.max(0, postBatchCost - routingSavings);
 
-  // Step 5: Committed Capacity (flat 20% Meterline discount on remaining spend)
-  const committedCapacitySavings = postRoutingCost * COMMITTED_CAPACITY_DISCOUNT;
+  // Step 5: No committed-capacity discount is modeled without a verified offer.
+  const committedCapacitySavings = 0;
   const finalCostRaw = Math.max(0, postRoutingCost - committedCapacitySavings);
 
   const baselineRounded = roundUsd(baselineCost);
@@ -248,7 +254,7 @@ export function optimizeWorkload(workload: WorkloadLine): WorkloadOptimizationRe
   if (targetModel.id !== currentModel.id) {
     recommendationReason = `Switching from ${currentModel.displayName} to ${targetModel.displayName} satisfies your "${workload.qualityRequirement.replace('_', ' ')}" quality bar for ${workload.taskType.replace('_', ' ')} at significantly lower token rates.`;
   } else if (monthlySavingsRounded > 0) {
-    recommendationReason = `${currentModel.displayName} is already optimal for your quality tier; savings come from caching, batching, routing, and committed capacity.`;
+    recommendationReason = `${currentModel.displayName} is already optimal for the selected routing tier; any displayed savings come from the explicitly modeled cache or routing assumptions.`;
   } else {
     recommendationReason = `${currentModel.displayName} is already cost-optimal for this workload.`;
   }
@@ -324,10 +330,13 @@ export function generateOptimizationReport(workloads: WorkloadLine[]): Optimizat
     workloads: results,
     statusFlag,
     methodologyNotes: [
-      'Levers are applied sequentially on remaining spend to prevent double-counting: (1) Model Downgrade -> (2) Prompt Caching -> (3) Batch Pricing -> (4) Easy-Request Routing -> (5) Committed Capacity.',
+      'Token prices are USD list-price estimates from the dated official sources in the model catalog. Prices older than 30 days, unsupported IDs, and inputs outside a verified price context fail closed.',
+      'Task quality tiers are heuristics, not benchmark results or guarantees that models are interchangeable. Review candidate models before migration.',
+      'Batch and committed-capacity savings are disabled because an exact current discount was not verified. Provider-specific tools and separate cache storage charges are excluded.',
+      'Routing assumes 35% easy-request traffic and is a scenario estimate, not a measured workload result.',
+      'Eligible model prices and cache/routing scenarios are applied in order without double-counting. Unverified batch and committed-capacity discounts are disabled.',
       'Prompt caching accounts for provider minimum prefix thresholds and cache TTL write overhead.',
       'Routing assumes 35% of requests are easy and uses a small model only when its task-specific tier meets the selected quality requirement; otherwise routing is skipped.',
-      'Committed capacity assumes a flat 20% discount off remaining post-optimization spend via Meterline.',
     ],
   };
 }

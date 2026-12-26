@@ -82,7 +82,7 @@ describe('Meterline Frontend UI', () => {
         id: 'e2e-1',
         label: 'Support Bot',
         provider: 'openai',
-        modelId: 'gpt-4o',
+        modelId: 'gpt-6.3-astra',
         requestsPerMonth: 40000,
         avgInputTokens: 2500,
         avgOutputTokens: 500,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { PublicReportDTO } from '@meterline/shared';
+import { PRICING_VERSION, PublicReportDTO, isPricingVersionCurrent } from '@meterline/shared';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowRight, Lock } from 'lucide-react';
 import { fetchPublicReport } from '../api/client';
@@ -82,6 +82,12 @@ export function PublicReportPage() {
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
+
+      {!isPricingVersionCurrent(report.pricingVersion) && (
+        <div role="alert" className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-sm text-amber-200">
+          Historical estimate: this report uses pricing catalog {report.pricingVersion}, not the current catalog {PRICING_VERSION}. Treat its amounts as outdated and recalculate before using them.
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">

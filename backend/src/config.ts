@@ -20,7 +20,7 @@ export const config = {
   llm: {
     provider: process.env.LLM_PROVIDER ?? 'openai',
     apiKey: process.env.LLM_API_KEY ?? '',
-    model: process.env.LLM_MODEL ?? 'gpt-4o-mini',
+    model: process.env.LLM_MODEL ?? 'gpt-6-luna',
     baseUrl: (process.env.LLM_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, ''),
     dailySpendCapUsd: parseNumber(process.env.LLM_DAILY_SPEND_CAP_USD, 5.0),
     timeoutMs: parseNumber(process.env.LLM_TIMEOUT_MS, 12000),

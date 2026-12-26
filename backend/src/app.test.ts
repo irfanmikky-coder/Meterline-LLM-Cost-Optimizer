@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
+import { INTAKE_SYSTEM_PROMPT } from './services/llmIntake.js';
+import { MODEL_CATALOG } from '@meterline/shared';
 import { InMemoryReportStore } from './services/reportStore.js';
 import { InMemoryPriceAlertStore } from './services/priceAlertStore.js';
 import { DailySpendTracker, UnavailableSpendTracker } from './services/spendTracker.js';
@@ -9,7 +11,7 @@ const validWorkload = {
   id: 'w-test-1',
   label: 'Customer Support Bot',
   provider: 'openai',
-  modelId: 'gpt-4o',
+  modelId: 'gpt-6.3-astra',
   requestsPerMonth: 40_000,
   avgInputTokens: 2500,
   avgOutputTokens: 600,
@@ -32,6 +34,18 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
     expect(models.status).toBe(200);
     const providers = new Set(models.body.models.map((m: { provider: string }) => m.provider));
     expect(providers.size).toBeGreaterThanOrEqual(6);
+    expect(models.body.models).toHaveLength(17);
+    for (const model of MODEL_CATALOG) {
+      expect(INTAKE_SYSTEM_PROMPT).toContain(`"${model.id}"`);
+      expect(models.body.models.some((entry: { id: string; currency: string; pricingUrl: string; verifiedDate: string }) => entry.id === model.id && entry.currency === 'USD' && entry.pricingUrl.startsWith('https://') && entry.verifiedDate === '2026-12-26')).toBe(true);
+    }
+  });
+
+  it('rejects retired or unknown catalog IDs rather than returning a priced recommendation', async () => {
+    const app = createApp({ reportStore: new InMemoryReportStore() });
+    const response = await request(app).post('/api/calculate').send({ workloads: [{ ...validWorkload, modelId: 'gpt-4o' }] });
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/Unsupported model ID/);
   });
 
   it('AI intake: parses valid structured JSON response and preserves inferredFields', async () => {
@@ -46,7 +60,7 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
                     {
                       label: 'Support Bot',
                       provider: 'openai',
-                      modelId: 'gpt-4o',
+                      modelId: 'gpt-6.3-astra',
                       requestsPerMonth: 40000,
                       avgInputTokens: 2000,
                       avgOutputTokens: 500,
@@ -345,7 +359,7 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
                     {
                       label: 'Bot',
                       provider: 'openai',
-                      modelId: 'gpt-4o',
+                      modelId: 'gpt-6.3-astra',
                       requestsPerMonth: 1000,
                       avgInputTokens: 500,
                       avgOutputTokens: 200,
@@ -418,7 +432,7 @@ describe('Backend API, AI Intake, Security & Privacy', () => {
                     {
                       label: 'Retry Bot',
                       provider: 'openai',
-                      modelId: 'gpt-4o',
+                      modelId: 'gpt-6.3-astra',
                       requestsPerMonth: 10000,
                       avgInputTokens: 1000,
                       avgOutputTokens: 250,
