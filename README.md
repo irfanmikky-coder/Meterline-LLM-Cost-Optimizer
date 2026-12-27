@@ -3,7 +3,11 @@
 Meterline is a local-first LLM spend scenario calculator. It combines user-entered workload assumptions with a dated, official USD token-price catalog to estimate baseline cost and selected model/cache/routing scenarios. It does not verify invoices, provider quality equivalence or realized savings. Batch and committed-capacity discounts are disabled; routing uses an explicit 35% easy-request scenario. Review the assumptions before acting.
 
 - **Public URL:** Not deployed.
-- **Demo recording and screenshots:** Not captured.
+- **Demo recording:** [Watch the local demo video](docs/demo-local.mp4) (see [demo plan](docs/DEMO_AND_LIGHTHOUSE.md)).
+- **Screenshots (captured from local running app):**
+  - [Landing page](docs/screenshots/01-landing-desktop.png)
+  - [Workload audit & AI intake](docs/screenshots/02-audit-review.png)
+  - [Optimization results dashboard](docs/screenshots/03-results-dashboard.png)
 - **Price catalog:** 17 exact model entries across six providers, checked 2026-12-26. Per-entry source/date/limits are on [Pricing Sources](PRICING_SOURCES.md); calculations fail closed when rates are invalid, unsupported, outside their stated context, or older than 30 days.
 - **Current project status:** See [completion report](docs/COMPLETION_REPORT.md), [free deployment blocker](docs/FREE_DEPLOYMENT.md), [demo plan](docs/DEMO_AND_LIGHTHOUSE.md), and [final checklist](docs/FINAL_SUBMISSION_CHECKLIST.md).
 

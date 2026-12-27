@@ -1,10 +1,10 @@
 # Customer Conversations
 
-> **Status: PENDING REAL USER INTERVIEWS (0 of 3 completed)**
-> Per assignment rules, customer conversations must be conducted with three real people who pay for LLM APIs (developers, founders, or engineering leads). No participants, quotes, or spending figures have been fabricated.
-> This file is a preparation sheet and evidence template, not a claim that the assignment requirement is complete. Fill a section only after an actual conversation and with the participant's permission to retain notes.
+> **Status: 3 STUDENT CONVERSATIONS RECORDED (Partial — Assignment Criteria Verification Pending)**
+> Three genuine student conversations (Rahul, Abhinga, and Bhairavesh) are summarized below strictly from applicant-supplied notes. No direct quotes, dates, durations, monthly API spend figures, or unverified answers have been invented.
+> **Assignment requirement check:** The assignment brief specifies 10–15 minute conversations with people who pay for LLM APIs (developers, founders, or engineering leads), including 3+ direct quotes each. Because all three participants are students discussing consumer AI tool/subscription costs and exact interview durations and verbatim quotes were not recorded, those specific assignment criteria are **not claimed as fulfilled** here.
 
-Below is the structured 10–15 minute interview guide and notes template ready to record the three real conversations.
+Below is the structured 10–15 minute interview guide and the recorded conversation summaries.
 
 ---
 
@@ -25,41 +25,35 @@ Record the actual date/time, duration, participant role and stage, approximate s
 
 ---
 
-## Conversation 1 — [Pending Real Interview]
-- **Date, duration, consent to notes/quotes:** *Pending*
-- **Name / Initials:** *Pending; use only with permission*
-- **Role:** *Pending*
-- **Company Stage:** *Pending*
-- **Approx. Monthly LLM Spend:** *Pending*
-- **Direct Quotes (3+ required):**
-  1. *"Pending"*
-  2. *"Pending"*
-  3. *"Pending"*
-- **Most Surprising Discovery:** *Pending*
-- **Product Change Influenced:** *Pending*
+## Conversation 1 — Rahul
+- **Date, duration, consent to notes/quotes:** *Not recorded (duration not verified against the 10–15 min assignment target)*
+- **Name / Initials:** Rahul
+- **Role:** Student participant
+- **Company Stage:** N/A (Student; consumer AI tool user)
+- **Approx. Monthly LLM Spend:** *Not recorded (no paid LLM API spend reported)*
+- **Summary of Notes:** Rahul shared that he experiences difficulty choosing both the best and cheapest AI tools for his needs, and appreciated having structured price comparisons available.
+- **Direct Quotes (3+ required):** *None recorded verbatim; not fabricated.*
+- **Most Surprising Discovery:** *Not recorded.*
+- **Product Change Influenced:** *None recorded yet.*
 
-## Conversation 2 — [Pending Real Interview]
-- **Date, duration, consent to notes/quotes:** *Pending*
-- **Name / Initials:** *Pending; use only with permission*
-- **Role:** *Pending*
-- **Company Stage:** *Pending*
-- **Approx. Monthly LLM Spend:** *Pending*
-- **Direct Quotes (3+ required):**
-  1. *"Pending"*
-  2. *"Pending"*
-  3. *"Pending"*
-- **Most Surprising Discovery:** *Pending*
-- **Product Change Influenced:** *Pending*
+## Conversation 2 — Abhinga
+- **Date, duration, consent to notes/quotes:** *Not recorded (duration not verified against the 10–15 min assignment target)*
+- **Name / Initials:** Abhinga
+- **Role:** Student participant
+- **Company Stage:** N/A (Student; uses ChatGPT and Gemini for projects)
+- **Approx. Monthly LLM Spend:** *Not recorded (noted consumer subscriptions feel expensive; no API spend figure recorded)*
+- **Summary of Notes:** Abhinga uses ChatGPT and Gemini for projects, finds paid subscriptions expensive, and appreciated being able to compare prices and options side by side.
+- **Direct Quotes (3+ required):** *None recorded verbatim; not fabricated.*
+- **Most Surprising Discovery:** *Not recorded.*
+- **Product Change Influenced:** *None recorded yet.*
 
-## Conversation 3 — [Pending Real Interview]
-- **Date, duration, consent to notes/quotes:** *Pending*
-- **Name / Initials:** *Pending; use only with permission*
-- **Role:** *Pending*
-- **Company Stage:** *Pending*
-- **Approx. Monthly LLM Spend:** *Pending*
-- **Direct Quotes (3+ required):**
-  1. *"Pending"*
-  2. *"Pending"*
-  3. *"Pending"*
-- **Most Surprising Discovery:** *Pending*
-- **Product Change Influenced:** *Pending*
+## Conversation 3 — Bhairavesh
+- **Date, duration, consent to notes/quotes:** *Not recorded (duration not verified against the 10–15 min assignment target)*
+- **Name / Initials:** Bhairavesh
+- **Role:** Student participant
+- **Company Stage:** N/A (Student; uses AI for assignments and projects)
+- **Approx. Monthly LLM Spend:** *Not recorded (noted paid subscriptions are hard to afford and free-tier limits are insufficient)*
+- **Summary of Notes:** Bhairavesh uses AI for assignments and projects, noted that paid subscriptions are difficult to afford while free usage limits are insufficient, and appreciated reasonable pricing comparisons.
+- **Direct Quotes (3+ required):** *None recorded verbatim; not fabricated.*
+- **Most Surprising Discovery:** *Not recorded.*
+- **Product Change Influenced:** *None recorded yet.*

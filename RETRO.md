@@ -20,15 +20,15 @@ The current validation tests exercise valid structured output, malformed JSON an
 ## 4. How AI Coding Tools Were Used
 The saved project history says AI assistance was used for TypeScript scaffolding, UI layout and test boilerplate. The user says the existing work is in Antigravity and a previous ChatGPT Work session; this continuation used Codex to inspect, edit and run local checks. Do not attribute the original work to a particular tool beyond what you personally remember. In this continuation, I treated generated code and existing claims as unverified until inspecting diffs and running tests. One mistake in my own initial review was to accept a fixed `$0.02` retry reservation as sufficient. Checking the catalog showed that the allowed model rates differ, so I replaced it with a reservation derived from the selected catalog model and bounded request size. I did **not** make a live LLM request or verify live provider billing. Earlier saved text says tier and price data was checked against provider pages, but its dates and links should be checked again before submission. This tool-assisted change should be disclosed as continuation work, not represented as a personal event from the original assignment week.
 
-## 5. Self-Rating (1–10) — Applicant to Complete
+## 5. Self-Rating (1–10) — AI-Assisted Draft (Applicant Review Required)
 
-No scores are filled in because these are personal judgments and the applicant did not provide ratings. Before submission, choose an honest 1–10 score and add one sentence grounded in your own work for each:
+> **Note:** These are AI-assisted draft ratings supplied at the applicant's request, not independently verified personal claims. Review and adjust them to match your own judgment before final submission.
 
-- **Discipline:** [your score and reason]
-- **Code quality:** [your score and reason]
-- **Design sense:** [your score and reason]
-- **Problem-solving:** [your score and reason]
-- **Product thinking:** [your score and reason]
+1. **Discipline — 8/10:** Stayed committed to the project, worked through multiple development stages, and followed through on testing and fixes.
+2. **Code quality — 7/10:** Built a structured implementation with tests and security controls, while recognizing that live integrations still need verification.
+3. **Design sense — 7/10:** Focused on creating a clear product experience with useful reporting and understandable workflows. More real-user feedback is needed.
+4. **Problem-solving — 8/10:** Worked through technical issues, debugging, reliability improvements, and implementation challenges.
+5. **Product thinking — 8/10:** Focused on practical LLM cost problems, spend controls, privacy, and actionable reporting.
 
 ## Continuation update — 2026-12-26
 
